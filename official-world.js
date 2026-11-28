@@ -714,6 +714,9 @@ export function createWorldPage(h) {
     const sibling=content?.nextElementSibling;
     return sibling?.matches('.tt-codemirror-editor')?sibling:null;
   }
+  function editorInput(editor){
+    return (editor?.shadowRoot||editor)?.querySelector('.cm-content[contenteditable="true"]');
+  }
   let cmModule=null,cmLoading=null;
   function loadCM(){
     return cmLoading??=import(new URL('/scripts/tauri/codemirror-editor.js',win.location.href).href)
@@ -727,7 +730,7 @@ export function createWorldPage(h) {
     if(es?.content?.hasAttribute('data-cww-native-content'))cmModule?.getMountedCodeMirrorEditor?.(es.content)?.reset?.();
   }
   function editorHasText(editor){
-    const body=editor.querySelector('.cm-content[contenteditable="true"]');
+    const body=editorInput(editor);
     if(!body?.getBoundingClientRect().height)return false;
     return [...body.querySelectorAll('.cm-line')].some(line=>line.textContent.trim()&&line.getBoundingClientRect().height>0
       && win.getComputedStyle(line).visibility==='visible');
@@ -759,13 +762,15 @@ export function createWorldPage(h) {
       const next=contentEditor(content);
       if(next===editor)return;
       win.clearTimeout(timer);editor=next;
+      // Page CSS stops at TT 2.5's shadow root, so mark the source once the editor input exists.
+      content.toggleAttribute('data-cww-shadow-editor',!!(editor?.shadowRoot&&editorInput(editor)));
       if(!editor)return;
       measureCM(content);
       timer=win.setTimeout(check,800,editor);
     };
     const observer=new win.MutationObserver(mounted);
     observer.observe(content.parentElement,{childList:true});
-    es.stopEditorCheck=()=>{active=false;win.clearTimeout(timer);observer.disconnect();};
+    es.stopEditorCheck=()=>{active=false;win.clearTimeout(timer);observer.disconnect();content.removeAttribute('data-cww-shadow-editor');};
     mounted();
   }
   /* ---------- 内容放大：整块面板变成编辑区，只有一条头 ---------- */
@@ -781,7 +786,7 @@ export function createWorldPage(h) {
     big.append(es.content);if(editor)big.append(editor);if(es.counter){tok.append(es.counter);es.paintCounter();}else text(tok,t(`约 ${Math.round(es.content.value.length/1.6)} Token`,`~${Math.round(es.content.value.length/1.6)} tokens`));
     host.append(big);ui.big={big,marks};ui.panel.classList.add('cww-big-open');host.classList.add('cww-big-host');
     const esc=e=>{if(e.key==='Escape'&&!doc.querySelector('.select2-container--open')){e.preventDefault();e.stopImmediatePropagation();closeBig();}};win.addEventListener('keydown',esc,true);ui.big.esc=esc;
-    const target=es.content.hasAttribute('data-cww-native-content')?es.content:editor?.querySelector('.cm-content[contenteditable="true"]')||es.content;
+    const target=es.content.hasAttribute('data-cww-native-content')?es.content:editorInput(editor)||es.content;
     target.focus({preventScroll:true});watchContentEditor(es);
   }
   function closeBig(){
