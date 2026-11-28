@@ -736,13 +736,13 @@ export function createWorldPage(h) {
       && win.getComputedStyle(line).visibility==='visible');
     if(!lines.length)return false;
     if(lines.some(line=>line.textContent.trim()))return true;
-    // CodeMirror only renders nearby lines. A matching blank run can fill the rendered region.
-    let blankRun=0;
-    for(const line of source.split('\n')){
-      blankRun=line.trim()?0:blankRun+1;
-      if(blankRun>=lines.length)return true;
-    }
-    return false;
+    // TT exposes the wrapper but not the CodeMirror view. Read its viewport when available.
+    const view=body.cmTile?.root?.view||body.cmView?.view;
+    const viewport=view?.contentDOM===body?view.viewport:null;
+    if(viewport?.to>viewport.from)return !source.slice(viewport.from,viewport.to).trim();
+    // Older bundles can still verify the first rendered lines without a view.
+    if(lines[0].previousElementSibling?.matches('.cm-gap'))return true;
+    return !source.split('\n',lines.length).some(line=>line.trim());
   }
   function watchContentEditor(es){
     es.stopEditorCheck?.();
@@ -751,15 +751,19 @@ export function createWorldPage(h) {
     if(!contentEditor(content)&&!doc.body.classList.contains('clawd-tauritavern-host'))return;
     let editor=null,timer=0,active=true;
     const current=candidate=>active&&ui?.editing===es&&candidate===contentEditor(content)&&candidate.isConnected;
+    const inputEvents=['keydown','beforeinput','input','compositionstart'];
+    const markEdited=event=>{if(event.isTrusted)es.editedEditor=editor;};
+    const observeInput=(candidate,method)=>{for(const type of inputEvents)candidate?.[method](type,markEdited,true);};
+    const needsFallback=candidate=>current(candidate)&&es.editedEditor!==candidate&&!editorShowsContent(candidate,content.value);
     const check=async candidate=>{
-      if(!current(candidate)||!content.value.trim()||editorShowsContent(candidate,content.value))return;
+      if(!needsFallback(candidate))return;
       const module=cmModule||await loadCM();
       if(!current(candidate))return;
       const handle=module?.getMountedCodeMirrorEditor?.(content);
       if(typeof handle?.reset!=='function'||handle.wrapper!==candidate)return;
       handle.requestMeasure?.();
       timer=win.setTimeout(()=>{
-        if(!current(candidate)||!content.value.trim()||editorShowsContent(candidate,content.value))return;
+        if(!needsFallback(candidate))return;
         const focused=candidate.contains(doc.activeElement);
         // Seed CM from the native value before hiding it. TT may flush on blur.
         handle.reset();
@@ -770,16 +774,18 @@ export function createWorldPage(h) {
     const mounted=()=>{
       const next=contentEditor(content);
       if(next===editor)return;
+      observeInput(editor,'removeEventListener');
       win.clearTimeout(timer);editor=next;
       // Page CSS stops at TT 2.5's shadow root, so mark the source once the editor input exists.
       content.toggleAttribute('data-cww-shadow-editor',!!(editor?.shadowRoot&&editorInput(editor)));
       if(!editor)return;
+      observeInput(editor,'addEventListener');
       measureCM(content);
       timer=win.setTimeout(check,800,editor);
     };
     const observer=new win.MutationObserver(mounted);
     observer.observe(content.parentElement,{childList:true});
-    es.stopEditorCheck=()=>{active=false;win.clearTimeout(timer);observer.disconnect();content.removeAttribute('data-cww-shadow-editor');};
+    es.stopEditorCheck=()=>{active=false;win.clearTimeout(timer);observer.disconnect();observeInput(editor,'removeEventListener');content.removeAttribute('data-cww-shadow-editor');};
     mounted();
   }
   /* ---------- 内容放大：整块面板变成编辑区，只有一条头 ---------- */
