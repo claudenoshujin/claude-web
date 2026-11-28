@@ -729,11 +729,20 @@ export function createWorldPage(h) {
   function resetFallbackEditor(es){
     if(es?.content?.hasAttribute('data-cww-native-content'))cmModule?.getMountedCodeMirrorEditor?.(es.content)?.reset?.();
   }
-  function editorHasText(editor){
+  function editorShowsContent(editor,source){
     const body=editorInput(editor);
     if(!body?.getBoundingClientRect().height)return false;
-    return [...body.querySelectorAll('.cm-line')].some(line=>line.textContent.trim()&&line.getBoundingClientRect().height>0
+    const lines=[...body.querySelectorAll('.cm-line')].filter(line=>line.getBoundingClientRect().height>0
       && win.getComputedStyle(line).visibility==='visible');
+    if(!lines.length)return false;
+    if(lines.some(line=>line.textContent.trim()))return true;
+    // CodeMirror only renders nearby lines. A matching blank run can fill the rendered region.
+    let blankRun=0;
+    for(const line of source.split('\n')){
+      blankRun=line.trim()?0:blankRun+1;
+      if(blankRun>=lines.length)return true;
+    }
+    return false;
   }
   function watchContentEditor(es){
     es.stopEditorCheck?.();
@@ -743,14 +752,14 @@ export function createWorldPage(h) {
     let editor=null,timer=0,active=true;
     const current=candidate=>active&&ui?.editing===es&&candidate===contentEditor(content)&&candidate.isConnected;
     const check=async candidate=>{
-      if(!current(candidate)||!content.value.trim()||editorHasText(candidate))return;
+      if(!current(candidate)||!content.value.trim()||editorShowsContent(candidate,content.value))return;
       const module=cmModule||await loadCM();
       if(!current(candidate))return;
       const handle=module?.getMountedCodeMirrorEditor?.(content);
       if(typeof handle?.reset!=='function'||handle.wrapper!==candidate)return;
       handle.requestMeasure?.();
       timer=win.setTimeout(()=>{
-        if(!current(candidate)||!content.value.trim()||editorHasText(candidate))return;
+        if(!current(candidate)||!content.value.trim()||editorShowsContent(candidate,content.value))return;
         const focused=candidate.contains(doc.activeElement);
         // Seed CM from the native value before hiding it. TT may flush on blur.
         handle.reset();
