@@ -739,7 +739,15 @@ export function createWorldPage(h) {
     // TT exposes the wrapper but not the CodeMirror view. Read its viewport when available.
     const view=body.cmTile?.root?.view||body.cmView?.view;
     const viewport=view?.contentDOM===body?view.viewport:null;
-    if(viewport?.to>viewport.from)return !source.slice(viewport.from,viewport.to).trim();
+    const model=view?.state?.doc;
+    if(viewport&&model){
+      // A corrupt model may report a short viewport that only covers indentation in the source.
+      if(model.length!==source.length||model.toString()!==source)return false;
+      const {from,to}=viewport;
+      if(Number.isInteger(from)&&Number.isInteger(to)&&from>=0&&to>from&&to<=model.length){
+        return !source.slice(from,to).trim();
+      }
+    }
     // Older bundles can still verify the first rendered lines without a view.
     if(lines[0].previousElementSibling?.matches('.cm-gap'))return true;
     return !source.split('\n',lines.length).some(line=>line.trim());
@@ -751,8 +759,18 @@ export function createWorldPage(h) {
     if(!contentEditor(content)&&!doc.body.classList.contains('clawd-tauritavern-host'))return;
     let editor=null,timer=0,active=true;
     const current=candidate=>active&&ui?.editing===es&&candidate===contentEditor(content)&&candidate.isConnected;
-    const inputEvents=['keydown','beforeinput','input','compositionstart'];
-    const markEdited=event=>{if(event.isTrusted)es.editedEditor=editor;};
+    const inputEvents=['keydown','beforeinput','input','compositionstart','cut','paste','drop'];
+    const markEdited=event=>{
+      if(!event.isTrusted)return;
+      if(event.type==='keydown'){
+        const {key,ctrlKey,metaKey,altKey}=event;
+        const edits=['Enter','Backspace','Delete'].includes(key)
+          ||(!altKey&&(ctrlKey||metaKey)&&['z','y'].includes(key.toLowerCase()))
+          ||(!ctrlKey&&!metaKey&&!altKey&&key.length===1);
+        if(!edits)return;
+      }
+      es.editedEditor=editor;
+    };
     const observeInput=(candidate,method)=>{for(const type of inputEvents)candidate?.[method](type,markEdited,true);};
     const needsFallback=candidate=>current(candidate)&&es.editedEditor!==candidate&&!editorShowsContent(candidate,content.value);
     const check=async candidate=>{
