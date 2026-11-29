@@ -742,9 +742,14 @@ export function createWorldPage(h) {
     for(const placeholder of copy.querySelectorAll('.cm-placeholder'))placeholder.remove();
     return !!copy.textContent.trim();
   }
+  function editorWasEdited(es,editor){
+    const key=es.editorKey;
+    if(key?.editor===editor&&key.view.state.doc!==key.before)es.editedEditor=editor;
+    return es.editedEditor===editor;
+  }
   function protectEditorSource(es){
     const content=es?.content,editor=contentEditor(content);
-    if(!editor||es.editedEditor===editor||content.hasAttribute('data-cww-native-content'))return;
+    if(!editor||editorWasEdited(es,editor)||content.hasAttribute('data-cww-native-content'))return;
     const handle=cmModule?.getMountedCodeMirrorEditor?.(content);
     if(handle?.wrapper!==editor||typeof handle.reset!=='function')return;
     const body=editorInput(editor);
@@ -787,6 +792,20 @@ export function createWorldPage(h) {
     const markEdited=event=>{
       if(!event.isTrusted)return;
       if(event.type==='keydown'){
+        const body=editorInput(editor);
+        if(!body||!event.composedPath().includes(body)||editorWasEdited(es,editor))return;
+        const view=editorView(body),before=view?.state?.doc;
+        if(before){
+          // CodeMirror commands can change the document without firing a DOM input event.
+          const key={editor,view,before};
+          es.editorKey=key;
+          win.setTimeout(()=>{
+            if(es.editorKey!==key)return;
+            editorWasEdited(es,key.editor);
+            delete es.editorKey;
+          },0);
+          return;
+        }
         const {key,ctrlKey,metaKey,altKey}=event;
         const edits=['Enter','Backspace','Delete'].includes(key)
           ||(!altKey&&(ctrlKey||metaKey)&&['z','y'].includes(key.toLowerCase()))
@@ -801,7 +820,7 @@ export function createWorldPage(h) {
       for(const type of inputEvents)candidate[method](type,markEdited,true);
       candidate[method]('blur',guardBlur,true);
     };
-    const needsFallback=candidate=>current(candidate)&&es.editedEditor!==candidate&&!editorShowsContent(candidate,content.value);
+    const needsFallback=candidate=>current(candidate)&&!editorWasEdited(es,candidate)&&!editorShowsContent(candidate,content.value);
     const check=async candidate=>{
       if(!needsFallback(candidate))return;
       const module=cmModule||await loadCM();
