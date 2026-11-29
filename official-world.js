@@ -685,7 +685,7 @@ export function createWorldPage(h) {
     watchContentEditor(es);
   }
   function closeEntry(){
-    const es=ui?.editing;if(!es)return;closeBig();es.stopEditorCheck?.();ui.editing=null;
+    const es=ui?.editing;if(!es)return;protectEditorSource(es);closeBig();es.stopEditorCheck?.();ui.editing=null;
     resetFallbackEditor(es);
     const editor=contentEditor(es.content);
     if(editor?.contains(doc.activeElement)||doc.activeElement===es.content)doc.activeElement.blur();
@@ -722,12 +722,36 @@ export function createWorldPage(h) {
     return cmLoading??=import(new URL('/scripts/tauri/codemirror-editor.js',win.location.href).href)
       .then(module=>cmModule=module).catch(()=>null);
   }
-  function measureCM(content){win.requestAnimationFrame(async()=>{
-    const module=cmModule||await loadCM();
-    module?.getMountedCodeMirrorEditor?.(content)?.requestMeasure?.();
-  });}
+  function measureCM(content){
+    const pending=loadCM();
+    win.requestAnimationFrame(async()=>{
+      const module=cmModule||await pending;
+      module?.getMountedCodeMirrorEditor?.(content)?.requestMeasure?.();
+    });
+  }
   function resetFallbackEditor(es){
     if(es?.content?.hasAttribute('data-cww-native-content'))cmModule?.getMountedCodeMirrorEditor?.(es.content)?.reset?.();
+  }
+  function editorView(body){
+    const view=body.cmTile?.root?.view||body.cmView?.view;
+    return view?.contentDOM===body?view:null;
+  }
+  function lineHasText(line){
+    if(!line.querySelector('.cm-placeholder'))return !!line.textContent.trim();
+    const copy=line.cloneNode(true);
+    for(const placeholder of copy.querySelectorAll('.cm-placeholder'))placeholder.remove();
+    return !!copy.textContent.trim();
+  }
+  function protectEditorSource(es){
+    const content=es?.content,editor=contentEditor(content);
+    if(!editor||es.editedEditor===editor||content.hasAttribute('data-cww-native-content'))return;
+    const handle=cmModule?.getMountedCodeMirrorEditor?.(content);
+    if(handle?.wrapper!==editor||typeof handle.reset!=='function')return;
+    const body=editorInput(editor);
+    if(!body||[...body.querySelectorAll('.cm-line')].some(lineHasText))return;
+    const model=editorView(body)?.state?.doc?.toString();
+    // TT may write the model back to the textarea as soon as its input blurs.
+    if(typeof model==='string'&&model!==content.value&&!model.trim())handle.reset();
   }
   function editorShowsContent(editor,source){
     const body=editorInput(editor);
@@ -735,10 +759,10 @@ export function createWorldPage(h) {
     const lines=[...body.querySelectorAll('.cm-line')].filter(line=>line.getBoundingClientRect().height>0
       && win.getComputedStyle(line).visibility==='visible');
     if(!lines.length)return false;
-    if(lines.some(line=>line.textContent.trim()))return true;
+    if(lines.some(lineHasText))return true;
     // TT exposes the wrapper but not the CodeMirror view. Read its viewport when available.
-    const view=body.cmTile?.root?.view||body.cmView?.view;
-    const viewport=view?.contentDOM===body?view.viewport:null;
+    const view=editorView(body);
+    const viewport=view?.viewport;
     const model=view?.state?.doc;
     if(viewport&&model){
       // A corrupt model may report a short viewport that only covers indentation in the source.
@@ -771,7 +795,12 @@ export function createWorldPage(h) {
       }
       es.editedEditor=editor;
     };
-    const observeInput=(candidate,method)=>{for(const type of inputEvents)candidate?.[method](type,markEdited,true);};
+    const guardBlur=()=>protectEditorSource(es);
+    const observeEditor=(candidate,method)=>{
+      if(!candidate)return;
+      for(const type of inputEvents)candidate[method](type,markEdited,true);
+      candidate[method]('blur',guardBlur,true);
+    };
     const needsFallback=candidate=>current(candidate)&&es.editedEditor!==candidate&&!editorShowsContent(candidate,content.value);
     const check=async candidate=>{
       if(!needsFallback(candidate))return;
@@ -792,18 +821,18 @@ export function createWorldPage(h) {
     const mounted=()=>{
       const next=contentEditor(content);
       if(next===editor)return;
-      observeInput(editor,'removeEventListener');
+      observeEditor(editor,'removeEventListener');
       win.clearTimeout(timer);editor=next;
       // Page CSS stops at TT 2.5's shadow root, so mark the source once the editor input exists.
       content.toggleAttribute('data-cww-shadow-editor',!!(editor?.shadowRoot&&editorInput(editor)));
       if(!editor)return;
-      observeInput(editor,'addEventListener');
+      observeEditor(editor,'addEventListener');
       measureCM(content);
       timer=win.setTimeout(check,800,editor);
     };
     const observer=new win.MutationObserver(mounted);
     observer.observe(content.parentElement,{childList:true});
-    es.stopEditorCheck=()=>{active=false;win.clearTimeout(timer);observer.disconnect();observeInput(editor,'removeEventListener');content.removeAttribute('data-cww-shadow-editor');};
+    es.stopEditorCheck=()=>{active=false;win.clearTimeout(timer);observer.disconnect();observeEditor(editor,'removeEventListener');content.removeAttribute('data-cww-shadow-editor');};
     mounted();
   }
   /* ---------- 内容放大：整块面板变成编辑区，只有一条头 ---------- */
@@ -814,6 +843,7 @@ export function createWorldPage(h) {
     bh.append(btn(t('收起','Collapse'),()=>closeBig(),'cwr-btn cww-shrink',ICON.shrink()),title,tok);big.append(bh);
     const marks=[];const take=n=>{if(!n)return;const m=doc.createComment('cww-big-return');n.before(m);marks.push([n,m]);};
     const editor=contentEditor(es.content);
+    protectEditorSource(es);
     resetFallbackEditor(es);
     take(es.content);take(editor);take(es.counter);
     big.append(es.content);if(editor)big.append(editor);if(es.counter){tok.append(es.counter);es.paintCounter();}else text(tok,t(`约 ${Math.round(es.content.value.length/1.6)} Token`,`~${Math.round(es.content.value.length/1.6)} tokens`));
@@ -825,6 +855,7 @@ export function createWorldPage(h) {
   function closeBig(){
     const b=ui?.big;if(!b)return;ui.big=null;win.removeEventListener('keydown',b.esc,true);
     const es=ui.editing,content=es?.content,editor=contentEditor(content);
+    protectEditorSource(es);
     resetFallbackEditor(es);
     const mountedInBig=editor&&!b.marks.some(([node])=>node===editor);
     for(const [n,m]of b.marks.reverse())if(m.parentNode)m.replaceWith(n);
