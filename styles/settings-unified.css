@@ -204,6 +204,15 @@ html[data-cw-settings-unified] #left-nav-panel .cw-v4-prompts > .cw-v4-card {bor
 html[data-cw-settings-unified] #left-nav-panel .cw-v4-quick, html[data-cw-settings-unified] #left-nav-panel .completion_prompt_manager_header, html[data-cw-settings-unified] #left-nav-panel .cw-v4-pm-meta {display:none !important}
 html[data-cw-settings-unified] #left-nav-panel #completion_prompt_manager > .range-block {border:1px solid var(--cwus-soft) !important;border-radius:14px !important;background:var(--cwus-surface) !important;overflow:hidden !important;margin:0px !important;padding:0px !important}
 html[data-cw-settings-unified] #left-nav-panel #completion_prompt_manager_list:not(.bai-bai-preset-vue-list-host *) {display:block !important;width:100% !important;max-height:none !important;height:auto !important;overflow:visible !important;padding:0px !important;margin:0px !important;list-style:none !important;scrollbar-gutter:auto !important}
+/* On phones the preset panel scrolls. Keep the Vue list in that same flow. */
+html[data-cw-settings-unified] #left-nav-panel.cwp-phone[data-cw-preset-tab="prompts"] #completion_prompt_manager .bai-bai-preset-vue-list-host,
+html[data-cw-settings-unified] #left-nav-panel.cwp-phone[data-cw-preset-tab="prompts"] #completion_prompt_manager .bai-bai-preset-vue-list-host #completion_prompt_manager_list {
+  flex:0 0 auto!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  scrollbar-gutter:auto!important;
+}
 html[data-cw-settings-unified] #left-nav-panel #completion_prompt_manager_list > li.cw-v4-prompt-row {display:grid !important;grid-template-columns:24px minmax(0px, 1fr) 42px 34px !important;border-top:0px !important;border-right:0px !important;border-left:0px !important;border-image:none !important;border-bottom:1px solid var(--cwus-soft) !important;align-items:center !important;background:transparent !important}
 html[data-cw-settings-unified] #left-nav-panel .cw-v4-prompt-row > .cw-pm-number {display:block !important;grid-area:1 / 1 !important;color:var(--cwus-muted) !important;position:static !important}
 html[data-cw-settings-unified] #left-nav-panel .cw-v4-prompt-row > .completion_prompt_manager_prompt_name {display:block !important;grid-area:1 / 2 !important;white-space:normal !important}

@@ -2855,6 +2855,11 @@ if (CLAUDE_ENABLED) {
       body:not(.clawd-welcome) #chat > .mes.claude-welcome-prompt {
         display: none !important;
       }
+      /* 酒馆重绘系统欢迎消息时，原生快捷按钮也会回到正文里。手机入口统一留在菜单中。 */
+      body.${MOBILE_LAYOUT_CLASS}.clawd-welcome #chat > .mes:is(.${WELCOME_PROMPT_CLASS}, [type="welcome_prompt"])
+        .mes_text :is(.drawer-opener, .custom-drawer-opener):is([data-target="sys-settings-button"], [data-target="rightNavHolder"], [data-target="extensions-settings-button"]) {
+        display: none !important;
+      }
       @media (prefers-reduced-motion: reduce) {
         .clawd-gen-timer { transition: none !important; }
       }

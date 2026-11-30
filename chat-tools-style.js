@@ -20,6 +20,7 @@ html[data-cw-chat-tools="on"][data-claude-layout="mobile"] body:not(.clawd-welco
 #send_form>.cw-b34-nav{position:absolute!important;right:0!important;left:auto!important;bottom:calc(100% + 12px + var(--cw-b34-lift,0px))!important;display:flex;flex-direction:column;gap:8px;z-index:6;background:transparent;margin:0;padding:0;height:auto;width:auto;opacity:0;visibility:hidden;transform:translateX(6px);pointer-events:none;transition:opacity .18s ease,transform .18s ease,visibility 0s linear .18s}
 #send_form>.cw-b34-nav.cw-b34-awake{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .18s ease,transform .18s ease,visibility 0s}
 #send_form>.cw-b34-nav[data-side=out]{right:auto!important;left:calc(100% + 14px)!important;bottom:0!important}
+#send_form>:is(.cw-b34-nav,.cw-b34-floor)[data-side=left]{right:auto!important;left:0!important}
 @media (prefers-reduced-motion:reduce){#send_form>.cw-b34-nav{transform:none;transition:none!important}}
 .cw-b34-owned .cw-b34-round{display:flex!important;align-items:center!important;justify-content:center!important;width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;border-radius:50%!important;border:1px solid var(--b34-line)!important;background:var(--b34-bg)!important;color:var(--b34-sub)!important;box-shadow:0 2px 7px #0001!important;flex:none}
 .cw-b34-owned button:hover{background:var(--b34-hover)}
