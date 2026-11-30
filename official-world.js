@@ -685,7 +685,7 @@ export function createWorldPage(h) {
     watchContentEditor(es);
   }
   function closeEntry(){
-    const es=ui?.editing;if(!es)return;closeBig();es.stopEditorCheck?.();ui.editing=null;
+    const es=ui?.editing;if(!es)return;protectEditorSource(es);closeBig();es.stopEditorCheck?.();ui.editing=null;
     resetFallbackEditor(es);
     const editor=contentEditor(es.content);
     if(editor?.contains(doc.activeElement)||doc.activeElement===es.content)doc.activeElement.blur();
@@ -714,23 +714,72 @@ export function createWorldPage(h) {
     const sibling=content?.nextElementSibling;
     return sibling?.matches('.tt-codemirror-editor')?sibling:null;
   }
+  function editorInput(editor){
+    return (editor?.shadowRoot||editor)?.querySelector('.cm-content[contenteditable="true"]');
+  }
   let cmModule=null,cmLoading=null;
   function loadCM(){
     return cmLoading??=import(new URL('/scripts/tauri/codemirror-editor.js',win.location.href).href)
       .then(module=>cmModule=module).catch(()=>null);
   }
-  function measureCM(content){win.requestAnimationFrame(async()=>{
-    const module=cmModule||await loadCM();
-    module?.getMountedCodeMirrorEditor?.(content)?.requestMeasure?.();
-  });}
+  function measureCM(content){
+    const pending=loadCM();
+    win.requestAnimationFrame(async()=>{
+      const module=cmModule||await pending;
+      module?.getMountedCodeMirrorEditor?.(content)?.requestMeasure?.();
+    });
+  }
   function resetFallbackEditor(es){
     if(es?.content?.hasAttribute('data-cww-native-content'))cmModule?.getMountedCodeMirrorEditor?.(es.content)?.reset?.();
   }
-  function editorHasText(editor){
-    const body=editor.querySelector('.cm-content[contenteditable="true"]');
+  function editorView(body){
+    const view=body.cmTile?.root?.view||body.cmView?.view;
+    return view?.contentDOM===body?view:null;
+  }
+  function lineHasText(line){
+    if(!line.querySelector('.cm-placeholder'))return !!line.textContent.trim();
+    const copy=line.cloneNode(true);
+    for(const placeholder of copy.querySelectorAll('.cm-placeholder'))placeholder.remove();
+    return !!copy.textContent.trim();
+  }
+  function editorWasEdited(es,editor){
+    const key=es.editorKey;
+    if(key?.editor===editor&&key.view.state.doc!==key.before)es.editedEditor=editor;
+    return es.editedEditor===editor;
+  }
+  function protectEditorSource(es){
+    const content=es?.content,editor=contentEditor(content);
+    if(!editor||editorWasEdited(es,editor)||content.hasAttribute('data-cww-native-content'))return;
+    const handle=cmModule?.getMountedCodeMirrorEditor?.(content);
+    if(handle?.wrapper!==editor||typeof handle.reset!=='function')return;
+    const body=editorInput(editor);
+    if(!body||[...body.querySelectorAll('.cm-line')].some(lineHasText))return;
+    const model=editorView(body)?.state?.doc?.toString();
+    // TT may write the model back to the textarea as soon as its input blurs.
+    if(typeof model==='string'&&model!==content.value&&!model.trim())handle.reset();
+  }
+  function editorShowsContent(editor,source){
+    const body=editorInput(editor);
     if(!body?.getBoundingClientRect().height)return false;
-    return [...body.querySelectorAll('.cm-line')].some(line=>line.textContent.trim()&&line.getBoundingClientRect().height>0
+    const lines=[...body.querySelectorAll('.cm-line')].filter(line=>line.getBoundingClientRect().height>0
       && win.getComputedStyle(line).visibility==='visible');
+    if(!lines.length)return false;
+    if(lines.some(lineHasText))return true;
+    // TT exposes the wrapper but not the CodeMirror view. Read its viewport when available.
+    const view=editorView(body);
+    const viewport=view?.viewport;
+    const model=view?.state?.doc;
+    if(viewport&&model){
+      // A corrupt model may report a short viewport that only covers indentation in the source.
+      if(model.length!==source.length||model.toString()!==source)return false;
+      const {from,to}=viewport;
+      if(Number.isInteger(from)&&Number.isInteger(to)&&from>=0&&to>from&&to<=model.length){
+        return !source.slice(from,to).trim();
+      }
+    }
+    // Older bundles can still verify the first rendered lines without a view.
+    if(lines[0].previousElementSibling?.matches('.cm-gap'))return true;
+    return !source.split('\n',lines.length).some(line=>line.trim());
   }
   function watchContentEditor(es){
     es.stopEditorCheck?.();
@@ -739,15 +788,48 @@ export function createWorldPage(h) {
     if(!contentEditor(content)&&!doc.body.classList.contains('clawd-tauritavern-host'))return;
     let editor=null,timer=0,active=true;
     const current=candidate=>active&&ui?.editing===es&&candidate===contentEditor(content)&&candidate.isConnected;
+    const inputEvents=['keydown','beforeinput','input','compositionstart','cut','paste','drop'];
+    const markEdited=event=>{
+      if(!event.isTrusted)return;
+      if(event.type==='keydown'){
+        const body=editorInput(editor);
+        if(!body||!event.composedPath().includes(body)||editorWasEdited(es,editor))return;
+        const view=editorView(body),before=view?.state?.doc;
+        if(before){
+          // CodeMirror commands can change the document without firing a DOM input event.
+          const key={editor,view,before};
+          es.editorKey=key;
+          win.setTimeout(()=>{
+            if(es.editorKey!==key)return;
+            editorWasEdited(es,key.editor);
+            delete es.editorKey;
+          },0);
+          return;
+        }
+        const {key,ctrlKey,metaKey,altKey}=event;
+        const edits=['Enter','Backspace','Delete'].includes(key)
+          ||(!altKey&&(ctrlKey||metaKey)&&['z','y'].includes(key.toLowerCase()))
+          ||(!ctrlKey&&!metaKey&&!altKey&&key.length===1);
+        if(!edits)return;
+      }
+      es.editedEditor=editor;
+    };
+    const guardBlur=()=>protectEditorSource(es);
+    const observeEditor=(candidate,method)=>{
+      if(!candidate)return;
+      for(const type of inputEvents)candidate[method](type,markEdited,true);
+      candidate[method]('blur',guardBlur,true);
+    };
+    const needsFallback=candidate=>current(candidate)&&!editorWasEdited(es,candidate)&&!editorShowsContent(candidate,content.value);
     const check=async candidate=>{
-      if(!current(candidate)||!content.value.trim()||editorHasText(candidate))return;
+      if(!needsFallback(candidate))return;
       const module=cmModule||await loadCM();
       if(!current(candidate))return;
       const handle=module?.getMountedCodeMirrorEditor?.(content);
       if(typeof handle?.reset!=='function'||handle.wrapper!==candidate)return;
       handle.requestMeasure?.();
       timer=win.setTimeout(()=>{
-        if(!current(candidate)||!content.value.trim()||editorHasText(candidate))return;
+        if(!needsFallback(candidate))return;
         const focused=candidate.contains(doc.activeElement);
         // Seed CM from the native value before hiding it. TT may flush on blur.
         handle.reset();
@@ -758,14 +840,18 @@ export function createWorldPage(h) {
     const mounted=()=>{
       const next=contentEditor(content);
       if(next===editor)return;
+      observeEditor(editor,'removeEventListener');
       win.clearTimeout(timer);editor=next;
+      // Page CSS stops at TT 2.5's shadow root, so mark the source once the editor input exists.
+      content.toggleAttribute('data-cww-shadow-editor',!!(editor?.shadowRoot&&editorInput(editor)));
       if(!editor)return;
+      observeEditor(editor,'addEventListener');
       measureCM(content);
       timer=win.setTimeout(check,800,editor);
     };
     const observer=new win.MutationObserver(mounted);
     observer.observe(content.parentElement,{childList:true});
-    es.stopEditorCheck=()=>{active=false;win.clearTimeout(timer);observer.disconnect();};
+    es.stopEditorCheck=()=>{active=false;win.clearTimeout(timer);observer.disconnect();observeEditor(editor,'removeEventListener');content.removeAttribute('data-cww-shadow-editor');};
     mounted();
   }
   /* ---------- 内容放大：整块面板变成编辑区，只有一条头 ---------- */
@@ -776,17 +862,19 @@ export function createWorldPage(h) {
     bh.append(btn(t('收起','Collapse'),()=>closeBig(),'cwr-btn cww-shrink',ICON.shrink()),title,tok);big.append(bh);
     const marks=[];const take=n=>{if(!n)return;const m=doc.createComment('cww-big-return');n.before(m);marks.push([n,m]);};
     const editor=contentEditor(es.content);
+    protectEditorSource(es);
     resetFallbackEditor(es);
     take(es.content);take(editor);take(es.counter);
     big.append(es.content);if(editor)big.append(editor);if(es.counter){tok.append(es.counter);es.paintCounter();}else text(tok,t(`约 ${Math.round(es.content.value.length/1.6)} Token`,`~${Math.round(es.content.value.length/1.6)} tokens`));
     host.append(big);ui.big={big,marks};ui.panel.classList.add('cww-big-open');host.classList.add('cww-big-host');
     const esc=e=>{if(e.key==='Escape'&&!doc.querySelector('.select2-container--open')){e.preventDefault();e.stopImmediatePropagation();closeBig();}};win.addEventListener('keydown',esc,true);ui.big.esc=esc;
-    const target=es.content.hasAttribute('data-cww-native-content')?es.content:editor?.querySelector('.cm-content[contenteditable="true"]')||es.content;
+    const target=es.content.hasAttribute('data-cww-native-content')?es.content:editorInput(editor)||es.content;
     target.focus({preventScroll:true});watchContentEditor(es);
   }
   function closeBig(){
     const b=ui?.big;if(!b)return;ui.big=null;win.removeEventListener('keydown',b.esc,true);
     const es=ui.editing,content=es?.content,editor=contentEditor(content);
+    protectEditorSource(es);
     resetFallbackEditor(es);
     const mountedInBig=editor&&!b.marks.some(([node])=>node===editor);
     for(const [n,m]of b.marks.reverse())if(m.parentNode)m.replaceWith(n);

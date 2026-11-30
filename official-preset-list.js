@@ -5,6 +5,7 @@ export function createPresetList({win,make,button,t,phoneWide,onLeave,onEdit,can
   const SVG={multi:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/><path d="m14 7 1.5 1.5L19 5"/>',ins:'<path d="M4 7h10M4 12h10M4 17h6M18 14v6M15 17h6"/>',imp:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/>',exp:'<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19h14"/>',reload:'<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6M4 4v4.6h4.6"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="m9 6 6 6-6 6"/>'};
   function svgIcon(k){const s=doc.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.8');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');s.setAttribute('aria-hidden','true');s.innerHTML=SVG[k];return s;}
   const ROW='.completion_prompt_manager_prompt[data-pm-identifier]';
+  const REQUEST_PREVIEW='.tt-request-preview-button';
   const canonical=r=>r?.matches?.(ROW)&&r.dataset.presetFavoriteMirror!=='true'&&r.closest('ul')?.matches('#completion_prompt_manager_list,.bai-bai-preset-group-list');
   const rows=()=>[...(ui?.manager.querySelectorAll('#completion_prompt_manager_list '+ROW)||[])].filter(canonical);
   const node=r=>r?.nodeType===1?r:r?.row;
@@ -133,6 +134,8 @@ export function createPresetList({win,make,button,t,phoneWide,onLeave,onEdit,can
     for(const n of [ui.search,ui.filterLine,ui.more])hidden(n,ui.multi);
     const nativeList=ui.manager.querySelector('#completion_prompt_manager_list');
     const nativeReady=!!nativeList?.querySelector(ROW)||!!ui.manager.querySelector('#prompt-manager-reset-character')&&all.length===0;
+    if(active&&ui.manager.querySelector(REQUEST_PREVIEW))ui.requestPreview.style.removeProperty('display');
+    else ui.requestPreview.style.setProperty('display','none','important');
     hidden(ui.selectionLine,!ui.multi);hidden(ui.addRow,ui.multi||!!ui.manager.querySelector('.bai-bai-preset-vue-list-host'));
     // ⋯ 里的新建跟底部新建行同一条件；菜单项的 display 有 !important，只能用行内 !important 藏。
     {const bai=!!ui.manager.querySelector('.bai-bai-preset-vue-list-host');if(bai!==(ui.newItem.style.getPropertyValue('display')==='none')){if(bai)ui.newItem.style.setProperty('display','none','important');else ui.newItem.style.removeProperty('display');}}hidden(ui.batch,!ui.multi||(phone&&!ui.selected.size));hidden(ui.empty,!nativeReady||visible.length!==0);
@@ -230,11 +233,14 @@ export function createPresetList({win,make,button,t,phoneWide,onLeave,onEdit,can
     const enable=btn(t('启用','Enable selected'),()=>run(true)),disable=btn(t('停用','Disable selected'),()=>run(false)),undoButton=btn(t('撤销','Undo'),()=>run(false,true));
     const more=make('details','cw-v4-more cw-pm-more cwr-pop'),summary=make('summary','','⋯'),menu=make('div','cw-v4-more-list');summary.setAttribute('aria-label',t('提示词工具','Prompt tools'));more.append(summary,menu);
     // 原生只提供整个提示词列表的导入导出。
-    const popItem=(ico,label,run,cls='')=>{const b=button('',()=>{more.open=false;run();},'cw-v4-more-item'+(cls?' '+cls:''));b.append(svgIcon(ico),make('span','',label));menu.append(b);return b;};
+    const popItem=(ico,label,run,cls='')=>{const b=button('',()=>{more.open=false;run();},'cw-v4-more-item'+(cls?' '+cls:''));if(ico)b.append(svgIcon(ico));b.append(make('span','',label));menu.append(b);return b;};
     const popHr=cls=>{const h=make('hr','cwr-pop-hr'+(cls?' '+cls:''));menu.append(h);};
     // 新建走原生 PromptManager 的「新建提示词」按钮；列表底部的新建行也调这一个。
     const addRun=()=>{const n=manager.querySelector('.fa-plus-square,.fa-square-plus');(n?.closest('.menu_button')||n)?.click();};
     popItem('multi',t('多选','Select'),()=>multiButton.click());
+    // TT rebuilds the native header. Look up its current button so the host keeps handling previews.
+    const requestPreview=popItem(null,t('预览请求','Preview request'),()=>manager.querySelector(REQUEST_PREVIEW)?.click(),'cw-pm-request-preview');
+    requestPreview.style.setProperty('display','none','important');
     // 反馈：长列表要滚到底才看得到新建行，⋯ 里也放一个。
     const newItem=popItem('plus',t('新建提示词','New prompt'),addRun);
     popItem('ins',t('插入已有提示词…','Insert an existing prompt…'),()=>manager.querySelector('.fa-chain,.fa-link')?.cwOpenPicker?.());popHr();
@@ -265,7 +271,7 @@ export function createPresetList({win,make,button,t,phoneWide,onLeave,onEdit,can
     const empty=make('p','cw-pm-empty',t('没有匹配的提示词','No matching prompts'));
     empty.hidden=true;
     const addRow=make('div','cw-pm-addrow');addRow.tabIndex=0;addRow.setAttribute('role','button');const addIco=make('span','cw-pm-number cw-pm-add-ico');addIco.append(svgIcon('plus'));addRow.append(addIco,make('span','cw-pm-add-label',t('新建提示词','New prompt')));addRow.addEventListener('click',addRun);addRow.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();addRun();}});
-    ui={addRow,newItem,plugins,ownPlugins,late:new Set(),panel,manager,tabBar,tools,filterLine:filters,more,column,dock,sticky,preset,done,search,multiButton,selectionLine,batch,feedback,bottom,empty,selection,message,remove,allButton,clear,enable,disable,undoButton,filters:[],selected:new Set(),lastStates:new Map(),filter:'all',multi:false,autoSelect:true,busy:false,undo:null,frozen:null,anchor:null,context:key(),epoch:0,dispose:[],tab:'prompts',positions:{prompts:0,params:0},sortables:new Map(),expanded:new Map(),expanding:new Set(),hidden:new WeakMap(),hiddenRefs:new Set(),rangeVisible:[],nativePM:null,dragging:false};
+    ui={addRow,newItem,requestPreview,plugins,ownPlugins,late:new Set(),panel,manager,tabBar,tools,filterLine:filters,more,column,dock,sticky,preset,done,search,multiButton,selectionLine,batch,feedback,bottom,empty,selection,message,remove,allButton,clear,enable,disable,undoButton,filters:[],selected:new Set(),lastStates:new Map(),filter:'all',multi:false,autoSelect:true,busy:false,undo:null,frozen:null,anchor:null,context:key(),epoch:0,dispose:[],tab:'prompts',positions:{prompts:0,params:0},sortables:new Map(),expanded:new Map(),expanding:new Set(),hidden:new WeakMap(),hiddenRefs:new Set(),rangeVisible:[],nativePM:null,dragging:false};
     const u=ui;for(const n of carried)if(plugins.contains(n))u.late.add(n);
     u.autoFrame=0;
     const cancelAuto=()=>{u.autoSelect=false;win.cancelAnimationFrame(u.autoFrame);u.autoFrame=0;};
