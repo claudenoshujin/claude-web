@@ -1,7 +1,7 @@
 /* 层顺序：cw-settings-v2d 排在 spec 前面，!important 时压过 spec / round3 / unified（见 settings-v2d.css 开头）。 */
 @layer cw-settings-visibility,cw-settings-v2d;
-@import url('./settings-unified.css?v=2.0.175');
-@import url('./settings-v2d.css?v=2.0.175');
+@import url('./settings-unified.css?v=2.0.176');
+@import url('./settings-v2d.css?v=2.0.176');
 /* Mobile: keep a fixed element in a message from making the root touch-scrollable. */
 html[data-cw-v4][data-claude-layout="mobile"]{overflow-y:hidden!important}
 /* Keep message fixed elements anchored to the viewport, not a scrollable root. */
@@ -2279,6 +2279,7 @@ html[data-cw-v4] body #top-settings-holder#top-settings-holder .cw-v4-more.cw-v4
 /* —— 下拉 —— */
 html[data-cw-v4] body .cw-v4-selmenu.cw-v4-selmenu{position:fixed!important;inset:auto 8px calc(8px + env(safe-area-inset-bottom,0px)) 8px!important;left:8px!important;right:8px!important;top:auto!important;width:auto!important;min-width:0!important;max-width:none!important;max-height:75dvh!important;margin:0!important;padding:0!important;border:0!important;border-radius:14px!important;background:var(--m-card)!important;color:var(--v4-text,#141413)!important;box-shadow:0 -2px 24px rgba(0,0,0,.12)!important;font:400 17px/1.3 var(--cw-v4-font)!important;animation:cw-sheet-up var(--cw-sheet-dur) var(--cw-sheet-curve)}
 html[data-cw-v4] body .cw-v4-selmenu.cw-v4-selmenu::backdrop{display:block;background:rgba(0,0,0,.32)}
+html[data-cw-v4] body .cw-v4-selmenu.cw-v4-selmenu[data-cw-touch-model]{bottom:calc(8px + env(safe-area-inset-bottom,0px) + var(--cw-selmenu-bottom-inset,0px))!important;max-height:min(75dvh,var(--cw-selmenu-visible-height,75dvh))!important}
 html[data-cw-v4] body .cw-v4-selmenu.cw-v4-selmenu>.cw-v4-selmenu-title{display:block;flex:none;padding:13px 16px 11px;border-bottom:1px solid var(--m-hair);text-align:center;font:400 14px/1.3 var(--cw-v4-font);color:var(--v4-muted,#73726c)}
 html[data-cw-v4] body .cw-v4-selmenu.cw-v4-selmenu>.cw-v4-selmenu-search{height:40px!important;margin:10px 12px 4px!important;padding:0 12px!important;border:0!important;border-radius:10px!important;background:var(--m-field)!important;font:400 16px/40px var(--cw-v4-font)!important}
 html[data-cw-v4] body .cw-v4-selmenu.cw-v4-selmenu>.cw-v4-selmenu-list{padding:0!important}

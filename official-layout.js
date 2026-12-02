@@ -1,16 +1,16 @@
-import { createBackgroundFilters } from './background-filters.js?v=2.0.175';
-import { createTTPanelRuntime } from './official-tt-panel-runtime.js?v=2.0.175';
-import { dropAfter, clearDropLine, showDropLine, guardSortDrag } from './settings-drop-target.js?v=2.0.175';
-import { watchTokens, tokenText } from './token-count.js?v=2.0.175';
-import { createSettingsScale } from './settings-scale.js?v=2.0.175';
-import { createFontWeightControl } from './font-weight.js?v=2.0.175';
-import { preferencesFor } from './preferences.js?v=2.0.175';
-import { officialIcons } from './official-icons.js?v=2.0.175';
-import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.175';
-import { retainRangeCounter } from './official-extension-settings.js?v=2.0.175';
-import { tr } from './official-i18n.js?v=2.0.175';
-import { normalizeSettingsSections } from './settings-sections.js?v=2.0.175';
-import { installDisplayState } from './display-state.js?v=2.0.175';
+import { createBackgroundFilters } from './background-filters.js?v=2.0.176';
+import { createTTPanelRuntime } from './official-tt-panel-runtime.js?v=2.0.176';
+import { dropAfter, clearDropLine, showDropLine, guardSortDrag } from './settings-drop-target.js?v=2.0.176';
+import { watchTokens, tokenText } from './token-count.js?v=2.0.176';
+import { createSettingsScale } from './settings-scale.js?v=2.0.176';
+import { createFontWeightControl } from './font-weight.js?v=2.0.176';
+import { preferencesFor } from './preferences.js?v=2.0.176';
+import { officialIcons } from './official-icons.js?v=2.0.176';
+import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.176';
+import { retainRangeCounter } from './official-extension-settings.js?v=2.0.176';
+import { tr } from './official-i18n.js?v=2.0.176';
+import { normalizeSettingsSections } from './settings-sections.js?v=2.0.176';
+import { installDisplayState } from './display-state.js?v=2.0.176';
 /* Live adaptation of design-v4. Native drawers stay beneath their toggles:
  * ST resolves toggle.parent().find('.drawer-content'), and plugins delegate to
  * their original containers. Never import the preview's snapshots or fake data.
@@ -622,6 +622,8 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
      键盘：Enter / 空格 / Alt+↓ 打开，↑↓ 移动，Enter 选，Esc 只关列表（不关设置）。点外面、滚动、改窗口大小都会关。手机不用这个。 */
   let selMenu = null, selFor = null, selActive = -1, selItems = [];
   let selRect = null, selOptionsObserver = null;
+  let selTouchModel = false, selComposing = false, selPositionFrame = 0;
+  const isApiModelSelect = sel => !!sel?.closest('#rm_api_block') && /^model_.+_select$/.test(sel.id);
   // 2.0.257 手机也接管（Lulu：手机上的原生下拉列表不好看），CSS ㉞ 画成从底部弹出的列表。
   const selTarget = el => el instanceof win.HTMLSelectElement && !el.multiple && !el.disabled
     && !el.classList.contains('select2-hidden-accessible') && !el.classList.contains('cw-v4-has-seg') && !!el.closest('.cw-v4-panel,dialog.cw-v4-editor');
@@ -629,6 +631,8 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     if (!selMenu) return;
     const s = selFor, m = selMenu;
     selMenu = null; selFor = null; selItems = []; selActive = -1; selRect = null;
+    selTouchModel = false; selComposing = false;
+    if (selPositionFrame) { win.cancelAnimationFrame(selPositionFrame); selPositionFrame = 0; }
     selOptionsObserver?.disconnect(); selOptionsObserver = null;
     try { if (m.matches(':popover-open')) m.hidePopover(); } catch {}
     m.remove();
@@ -639,6 +643,36 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     if (!selFor || !selRect) return;
     const rect = selFor.getBoundingClientRect();
     if (['left', 'top', 'width', 'height'].some(key => Math.abs(rect[key] - selRect[key]) > 2)) closeSelMenu();
+  }
+  function positionSelMenu(m, sel, touchModel) {
+    const r = sel.getBoundingClientRect(), vv = touchModel ? win.visualViewport : null;
+    const left = vv?.offsetLeft || 0, top = vv?.offsetTop || 0;
+    const right = left + (vv?.width || win.innerWidth), bottom = top + (vv?.height || win.innerHeight);
+    if (touchModel) {
+      // A WebView can either resize the layout or pan the visible portion of it for the IME.
+      m.style.setProperty('--cw-selmenu-visible-height', (bottom - top) * 0.75 + 'px');
+      m.style.setProperty('--cw-selmenu-bottom-inset', Math.max(0, win.innerHeight - bottom) + 'px');
+    }
+    m.style.minWidth = Math.min(Math.max(220, Math.round(r.width)), right - left - 16) + 'px';
+    const below = bottom - r.bottom - 12, above = r.top - top - 12;
+    const down = below >= 240 || below >= above;
+    const space = down ? below : above;
+    m.style.maxHeight = Math.min(Math.max(120, space - 6), 400, bottom - top - 16) + 'px';
+    const box = m.getBoundingClientRect();
+    const x = Math.max(left + 8, Math.min(right - box.width - 8, r.right - box.width));
+    const y = down ? r.bottom + 6 : r.top - 6 - box.height;
+    m.style.left = Math.round(x) + 'px';
+    m.style.top = Math.round(touchModel ? Math.max(top + 8, Math.min(bottom - box.height - 8, y)) : y) + 'px';
+    m.setAttribute('data-popper-placement', down ? 'bottom-end' : 'top-end');
+    return r;
+  }
+  function repositionTouchModel() {
+    if (!selTouchModel || selPositionFrame) return;
+    selPositionFrame = win.requestAnimationFrame(() => {
+      selPositionFrame = 0;
+      if (!selFor?.isConnected || !selFor.getClientRects().length) { closeSelMenu(); return; }
+      positionSelMenu(selMenu, selFor, true);
+    });
   }
   function markSel(i) {
     if (i < 0 || i >= selItems.length) return;
@@ -676,9 +710,11 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
       (sel.title || '').trim(),
     ].find(Boolean) || '';
   }
-  function openSelMenu(sel) {
+  function openSelMenu(sel, fromTouch = false) {
     closeSelMenu();
     const m = make('div', 'cw-v4-selmenu'), list = make('div', 'cw-v4-selmenu-list');
+    selTouchModel = fromTouch && isApiModelSelect(sel);
+    if (selTouchModel) m.dataset.cwTouchModel = '';
     m.setAttribute('popover', 'manual'); list.setAttribute('role', 'listbox');
     // 11-26 data-popper-placement 是 Popper 一类浮动菜单的通用标记：「悬浮窗收纳」之类的酒馆助手脚本靠它（和 role=listbox/menu）
     // 认出「点了才弹出的菜单」不去收。外层这个容器没有 role（里面有搜索框，不能整个当 listbox；role=dialog 又会被 CW 当成
@@ -730,28 +766,26 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
       if (search || opts.length <= 10) return;
       search = make('input', 'cw-v4-selmenu-search');
       search.type = 'text'; search.placeholder = L('搜索'); search.setAttribute('aria-label', L('搜索'));
-      search.addEventListener('input', rebuild);
+      search.addEventListener('input', event => { if (!selComposing && !event.isComposing) rebuild(); });
+      if (isApiModelSelect(sel)) {
+        search.addEventListener('compositionstart', () => { selComposing = true; });
+        search.addEventListener('compositionend', () => { selComposing = false; rebuild(); });
+        search.addEventListener('blur', () => { selComposing = false; });
+      }
       search.addEventListener('focus', () => { search.dataset.cwFocusAt = String(Date.now()); });
       list.before(search);
     };
     addSearch();
     // 位置：右边和下拉对齐，宽度至少和下拉一样（再不小于 220），下面不够就翻上去。
-    const r = sel.getBoundingClientRect(), vw = win.innerWidth, vh = win.innerHeight;
-    selRect = r;
-    m.style.minWidth = Math.max(220, Math.round(r.width)) + 'px';
-    const below = vh - r.bottom - 12, above = r.top - 12, down = below >= 240 || below >= above;
-    m.style.maxHeight = Math.max(120, Math.min(400, (down ? below : above) - 6)) + 'px';
-    const b = m.getBoundingClientRect();
-    m.style.left = Math.round(Math.min(vw - b.width - 8, Math.max(8, r.right - b.width))) + 'px';
-    m.style.top = Math.round(down ? r.bottom + 6 : r.top - 6 - b.height) + 'px';
-    if (!down) m.setAttribute('data-popper-placement', 'top-end');
+    selRect = positionSelMenu(m, sel, selTouchModel);
     markCurrent();
-    if (!mobile()) {
-      search?.focus({preventScroll: true});
+    if (!mobile() || selTouchModel) {
+      if (!mobile() && !selTouchModel) search?.focus({preventScroll: true});
       selOptionsObserver = new win.MutationObserver(() => {
         opts = readOptions();
         addSearch();
         rebuild();
+        repositionTouchModel();
       });
       selOptionsObserver.observe(sel, {childList: true, subtree: true, characterData: true, attributes: true,
         attributeFilter: ['disabled', 'hidden', 'label', 'selected', 'style', 'value', 'data-cw-dot']});
@@ -1705,7 +1739,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
       if(!e.isTrusted || isOpen(panel)) return;
       closeOtherPanels(panel);
     },true);
-    on(doc,'keydown', e => { if (e.key === 'Escape' && current && !doc.querySelector('dialog[open]') && !e.defaultPrevented) { closeSettings(); e.preventDefault(); } });
+    on(doc,'keydown', e => { if (e.key === 'Escape' && current && !selMenu && !doc.querySelector('dialog[open]') && !e.defaultPrevented) { closeSettings(); e.preventDefault(); } });
     // 2.0.229 下拉列表（openSelMenu）：按下下拉时拦下原生列表；点外面 / 滚动 / 改窗口大小关掉；键盘在下面那个 Escape 处理之前先接。
     on(doc, 'mousedown', e => {
       const t = e.target;
@@ -1721,6 +1755,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     // 那次滚动的 target 是 document，不在列表里。手机上搜索框有焦点、或刚聚焦 600ms 内，文档级的滚动不算；列表外的元素真滚了照旧关。
     on(doc, 'scroll', e => {
       if (!selMenu || selMenu.contains(e.target)) return;
+      if (selTouchModel) { repositionTouchModel(); return; }
       if (!mobile()) { closeMovedSelMenu(); return; }
       const t = e.target, docLevel = t === doc || t === doc.documentElement || t === doc.body || t === doc.scrollingElement;
       if (docLevel) {
@@ -1737,7 +1772,11 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
       const t = e.target;
       if (t instanceof win.Element && !t.closest('#top-settings-holder')) e.stopPropagation();
     }, {passive: true});
-    on(win, 'resize', () => { if (!mobile()) closeMovedSelMenu(); });
+    on(win, 'resize', () => { if (selTouchModel) repositionTouchModel(); else if (!mobile()) closeMovedSelMenu(); });
+    if (win.visualViewport) {
+      on(win.visualViewport, 'resize', repositionTouchModel);
+      on(win.visualViewport, 'scroll', repositionTouchModel);
+    }
     // 2.0.257 手机：轻点下拉（没滑动）时在 touchend 截住，原生列表不出来，开我们的底部列表。滑动照常滚页面。
     let touchSel = null, touchY = 0;
     on(doc, 'touchstart', e => { const t = e.target; touchSel = t instanceof win.HTMLSelectElement && selTarget(t) ? t : null; touchY = e.touches[0]?.clientY || 0; }, {capture: true, passive: true});
@@ -1746,9 +1785,14 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
       if (!t || e.target !== t || Math.abs((e.changedTouches[0]?.clientY || 0) - touchY) > 10) return;
       e.preventDefault();
       if (selFor === t) { closeSelMenu(true); return; }
-      openSelMenu(t);
+      openSelMenu(t, true);
     }, {capture: true, passive: false});
     on(win, 'keydown', e => {
+      if (selMenu && isApiModelSelect(selFor) && (selComposing || e.isComposing || e.keyCode === 229)) {
+        // Keep Escape away from CW and host drawer handlers, while the IME keeps its default action.
+        if (e.key === 'Escape') e.stopImmediatePropagation();
+        return;
+      }
       if(e.key==='Escape'&&drawerLayouts.closeCharacterExport()){e.preventDefault();e.stopImmediatePropagation();return;}
       if (!selMenu) {
         const a = doc.activeElement;
@@ -1771,7 +1815,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     // 会把整个设置一起关掉。在 window 捕获阶段先接：有我们的编辑弹窗就只关最上面那个，否则带淡出关设置。
     // 下拉、⋯ 菜单、提示词编辑页、酒馆自己的弹窗开着时不接，让它们自己处理。
     on(win,'keydown', e => {
-      if (e.key !== 'Escape' || e.defaultPrevented || mobile() || !current || e.target.matches?.('.cwr-persona-name')) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || selMenu || mobile() || !current || e.target.matches?.('.cwr-persona-name')) return;
       if (doc.querySelector('.select2-container--open,.cw-v4-more[open],.cwx-more-menu[open]>.cwx-more-list[data-cwx-chat-menu],#completion_prompt_manager_popup.openDrawer,dialog[open]:not(.cw-v4-editor)')) return;
       const top = [...dialogs].filter(d => d.open).at(-1);
       if(top?.classList.contains("cw-v4-wi-expanded"))return;

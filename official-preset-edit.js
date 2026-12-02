@@ -10,10 +10,19 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
   const text=(n,v)=>{if(n&&n.textContent!==v)n.textContent=v;};
   const setHidden=(n,v)=>{if(n&&n.hidden!==v)n.hidden=v;};
   let panel=null,observer=null,lastId=null,ed=null,onClick=null,pmModule=null;
+  let cmModule=null,cmLoading=null;
+  const editorFor=source=>source?.nextElementSibling?.matches('.tt-codemirror-editor')?source.nextElementSibling:null;
+  const editorHandle=source=>cmModule?.getMountedCodeMirrorEditor?.(source);
+  function moveContent(source,host){
+    const editor=editorFor(source);
+    host.append(source);
+    if(editor)source.after(editor);
+  }
   const ready=()=>!!pmModule?.promptManager;
   function flush() {
     const e=ed;
-    if(!e?.desktop||!e.dirty)return;
+    if(!e?.desktop||e.closing||!e.collectContent())return;
+    if(!e.dirty)return;
     win.clearTimeout(e.timer);
     const pm=pmModule?.promptManager;
     if(!pm)return;
@@ -21,7 +30,9 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
     if(!id)return;
     const prompt=pm.getPromptById(id);
     const target=prompt||{};
+    const content=e.contentForSave();
     pm.updatePromptWithPromptEditForm(target);
+    if(content!==undefined)target.content=content;
     if(!prompt)pm.addPrompt(target,id);
     if(['main','nsfw','jailbreak'].includes(id))pm.updateQuickEdit(id,target);
     e.dirty=false;
@@ -32,10 +43,12 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
     });
   }
   function leave(replacing=false) {
-    if(!ed?.desktop)return;
+    const e=ed;
+    if(!e?.desktop||e.closing)return;
     flush();
+    e.closing=true;
     // The native target clears the forms. Bubbling would let ST's outside-click handler close the next drawer.
-    if(!replacing)ed.nativeClose?.dispatchEvent(new win.MouseEvent('click',{cancelable:true,view:win}));
+    if(!replacing)e.nativeClose?.dispatchEvent(new win.MouseEvent('click',{cancelable:true,view:win}));
     close(replacing);
   }
   function selectDesktop(action){
@@ -85,6 +98,11 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
         }
       }else if(e.target.closest?.('.cw-pm-tabs button,.cw-v4-close,.cwr-preset-all')){
         leave();
+      }else if(ed?.desktop&&e.target===ed.nativeClose){
+        const e=ed;
+        flush();
+        e.closing=true;
+        win.queueMicrotask(()=>{if(ed===e)e.closing=false;});
       }else if(e.target.closest?.('.cwp-inspect,.prompt-manager-inspect-action')){
         flush();
       }
@@ -157,9 +175,29 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
     if(hasForbid&&forbid){const fr=swRow(c2,t('不让角色卡覆盖','Do not let the character card override'),t('角色卡里写了同名提示词时，仍用这一条','Keep this one even if the card has the same prompt'));M(forbid,fr.c);cls(forbid,'cwp-forbid');}
     // 3 内容：原生 prompt 文本框 + 放大；占位条目只写一句说明。
     let big=null;
-    const queueSave=()=>{
+    let composing=false, contentChanged=false, savedContent=prompt?.value;
+    let toolbarClick=null;
+    const saveId=save?.dataset.pmPrompt;
+    const collectContent=()=>{
+      // TT hides the form before clearing its fields and destroying its editor.
+      if(composing||form.hidden||form.style.display==='none'||save?.dataset.pmPrompt!==saveId)return false;
+      // TT can focus CodeMirror before applying the command, causing a nested focusout.
+      if(toolbarClick?.event.eventPhase===win.Event.NONE){
+        if(toolbarClick.editor===editorFor(prompt))contentChanged=true;
+        toolbarClick=null;
+      }
+      if(!editable||!contentChanged)return true;
+      const handle=editorHandle(prompt);
+      if(handle&&handle.wrapper===editorFor(prompt))handle.flush();
+      contentChanged=false;
+      if(prompt.value!==savedContent){ed.dirty=true;savedContent=prompt.value;}
+      return true;
+    };
+    // TT can leave a duplicate textarea in a parked drawer. The active editor owns the content.
+    const contentForSave=()=>editable&&$(prompt.id)!==prompt?savedContent:undefined;
+    const queueSave=(dirty=true)=>{
       if(ed?.page!==page||!ed.desktop)return;
-      ed.dirty=true;
+      if(dirty)ed.dirty=true;
       win.clearTimeout(ed.timer);
       ed.timer=win.setTimeout(flush,400);
     };
@@ -169,15 +207,88 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
     if(editable)contentActions.append(expand);
     secH(t('内容','Content'),contentActions);const c3=card(page);
     const tokenText=()=>{const tk=rowNow()?.querySelector('.prompt_manager_prompt_tokens')?.textContent.trim();return /\d/.test(tk||'')?t(`约 ${tk} Token`,`~${tk} tokens`):t('Token 尚未统计','Tokens not counted');};
-    if(editable&&prompt){const f=field(c3,'',null,[prompt],'cww-content-field cwp-content');f.querySelector('.cww-lab').remove();cls(prompt,'cwp-prompt');f.append(make('div','cww-tok',tokenText()));}
-    else c3.append(make('div','cww-field cwp-marker-note',t('这是占位项，内容由酒馆在发送时自动填入（例如用户角色描述），这里不能编辑。','This is a placeholder; SillyTavern fills it in when sending, so it cannot be edited here.')));
-    function openBig(){if(big||!prompt)return;const host=$('cw-v4-settings')||panel,b=make('div','cww-big'),bh=make('div','cww-bh'),sh=button('',()=>closeBig(),'cwr-btn cww-shrink');sh.append(svg(ICO.shrink),make('span','',t('收起','Collapse')));bh.append(sh,make('div','cww-bh-t',t(`${name?.value||''} · 内容`,`${name?.value||''} · Content`)),make('span','cww-tok',tokenText()));b.append(bh);
+    let inline=null, editorObserver=null, editContext=null;
+    const trackEditContext=e=>{
+      if(e.type==='compositionstart')composing=true;
+      if(e.type==='compositionend')composing=false;
+      contentChanged=true;
+      queueSave(false);
+    };
+    const editorInput=editor=>(editor?.shadowRoot||editor)?.querySelector('.cm-content[contenteditable="true"]');
+    const setEditContext=next=>{
+      if(editContext===next)return;
+      for(const type of ['compositionstart','compositionend','textupdate']){
+        editContext?.removeEventListener(type,trackEditContext);
+        next?.addEventListener(type,trackEditContext);
+      }
+      editContext=next;
+    };
+    const measureEditor=()=>{
+      const editor=editorFor(prompt);
+      setEditContext(editorInput(editor)?.editContext||null);
+      if(!editor)return;
+      cmLoading??=import(new URL('/scripts/tauri/codemirror-editor.js',win.location.href).href)
+        .then(module=>cmModule=module).catch(()=>null);
+      win.requestAnimationFrame(async()=>{
+        await cmLoading;
+        if(ed?.page===page&&editor===editorFor(prompt))editorHandle(prompt)?.requestMeasure?.();
+      });
+    };
+    const watchEditor=host=>{
+      editorObserver?.disconnect();
+      editorObserver=new win.MutationObserver(measureEditor);
+      editorObserver.observe(host,{childList:true});
+      measureEditor();
+    };
+    const focusEditor=()=>{
+      (editorInput(editorFor(prompt))||prompt).focus({preventScroll:true});
+    };
+    const trackContent=host=>{
+      const isEditor=e=>e.target===prompt||editorFor(prompt)?.contains(e.target);
+      host.addEventListener('click',e=>{
+        const editor=editorFor(prompt);
+        if(!editor?.contains(e.target)||!e.composedPath().some(node=>node.matches?.('button')))return;
+        toolbarClick={event:e,editor};
+        // Use a task so this runs after the native click handler, even for trusted clicks.
+        win.setTimeout(()=>queueSave(false),0);
+      },true);
+      for(const type of ['input','keydown','compositionstart','compositionend','paste','cut','drop']){
+        host.addEventListener(type,e=>{
+          if(!isEditor(e))return;
+          if(type==='compositionstart')composing=true;
+          if(type==='compositionend')composing=false;
+          // CodeMirror key commands can modify its document without emitting a DOM input event.
+          if(e.target!==prompt||type==='input'||type==='compositionend')contentChanged=true;
+          queueSave(false);
+        },true);
+      }
+    };
+    if(editable&&prompt){
+      const editor=editorFor(prompt);
+      const f=field(c3,'',null,[prompt],'cww-content-field cwp-content');
+      inline=prompt.parentElement;
+      if(editor)prompt.after(editor);
+      f.querySelector('.cww-lab').remove();cls(prompt,'cwp-prompt');f.append(make('div','cww-tok',tokenText()));
+      trackContent(inline);
+      watchEditor(inline);
+    }else c3.append(make('div','cww-field cwp-marker-note',t('这是占位项，内容由酒馆在发送时自动填入（例如用户角色描述），这里不能编辑。','This is a placeholder; SillyTavern fills it in when sending, so it cannot be edited here.')));
+    function openBig(){if(big||!inline)return;const host=$('cw-v4-settings')||panel,b=make('div','cww-big'),bh=make('div','cww-bh'),sh=button('',()=>closeBig(true),'cwr-btn cww-shrink');sh.append(svg(ICO.shrink),make('span','',t('收起','Collapse')));bh.append(sh,make('div','cww-bh-t',t(`${name?.value||''} · 内容`,`${name?.value||''} · Content`)),make('span','cww-tok',tokenText()));b.append(bh);
       for(const type of ['click','mousedown','touchstart','pointerdown'])b.addEventListener(type,e=>e.stopPropagation());
-      b.addEventListener('input',queueSave);
+      trackContent(b);
       b.addEventListener('focusout',flush);
-      const mark=doc.createComment('cwp-big');prompt.before(mark);b.append(prompt);host.append(b);host.classList.add('cww-big-host');panel.classList.add('cww-big-open');
-      const esc=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeBig();}};win.addEventListener('keydown',esc,true);big={b,mark,esc,host};prompt.focus({preventScroll:true});}
-    function closeBig(){if(!big)return;win.removeEventListener('keydown',big.esc,true);if(big.mark.parentNode)big.mark.replaceWith(prompt);big.b.remove();big.host.classList.remove('cww-big-host');panel.classList.remove('cww-big-open');big=null;}
+      flush();
+      moveContent(prompt,b);host.append(b);host.classList.add('cww-big-host');panel.classList.add('cww-big-open');
+      const esc=e=>{if(e.key==='Escape'&&!e.isComposing&&e.keyCode!==229&&!composing){e.preventDefault();e.stopImmediatePropagation();closeBig(true);}};
+      win.addEventListener('keydown',esc,true);big={b,esc,host};watchEditor(b);focusEditor();
+    }
+    function closeBig(restoreFocus=false){
+      if(!big)return;
+      if(restoreFocus)flush();
+      const {b,esc,host}=big;big=null;
+      win.removeEventListener('keydown',esc,true);
+      moveContent(prompt,inline);b.remove();host.classList.remove('cww-big-host');panel.classList.remove('cww-big-open');
+      if(restoreFocus){watchEditor(inline);expand.focus({preventScroll:true});}
+    }
     if(dock){
       dock.append(page);
       dock.classList.add('cwp-dock-editing');
@@ -185,10 +296,10 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
       rowNow()?.classList.add('cw-pm-current');
       const mark=()=>{if(ed?.page===page)ed.dirty=true;};
       page.addEventListener('input',e=>{
-        if(e.target.matches('input,select,textarea'))queueSave();
+        if(e.target!==prompt&&e.target.matches('input,select,textarea'))queueSave();
       });
       page.addEventListener('change',e=>{
-        if(e.target.matches('input,select,textarea')){mark();flush();}
+        if(e.target.matches('input,select,textarea')){if(e.target!==prompt)mark();flush();}
       });
       page.addEventListener('focusout',flush);
       page.addEventListener('click',e=>{
@@ -204,14 +315,19 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
     // 手机顶栏：‹ 提示词 · ⋯ · 完成
     let mhead=null;const shellHead=doc.querySelector('.cw-v4-shell .cw-v4-head');
     if(phoneWide()&&shellHead){mhead=make('div','cwr-mobile-head cww-mobile-head cwp-mobile-head');const bk=button('',()=>close?.click(),'cwr-head-back cww-head-back');bk.append(svg(ICO.back,1.9),make('span','',t('提示词','Prompts')));const right=make('span','cww-head-right');if(!isNew){const m2=button('',()=>{more.cwAnchor=m2;more.open=!more.open;},'cwr-head-action cww-head-ic');m2.append(dots());m2.setAttribute('aria-label',t('更多','More'));right.append(m2);}right.append(button(t('完成','Done'),()=>save?.click(),'cwr-head-action cww-head-done'));mhead.append(bk,make('h1',''),right);shellHead.append(mhead);}
-    ed={page,moves,undo,closeBig,mhead,scroll,scrollBox,id,desktop:!!dock,save,nativeClose:close,dirty:false,timer:0};
+    ed={page,moves,undo,closeBig,collectContent,contentForSave,mhead,scroll,scrollBox,id,desktop:!!dock,save,nativeClose:close,dirty:false,timer:0,
+      stopWatching:()=>{editorObserver?.disconnect();setEditContext(null);}};
   }
   function close(replacing=false){
-    const e=ed;if(!e)return;ed=null;win.clearTimeout(e.timer);e.closeBig();
+    const e=ed;if(!e)return;ed=null;win.clearTimeout(e.timer);e.stopWatching();e.closeBig();
     row(e.id)?.classList.remove('cw-pm-current');
     if(panel)delete panel.dataset.cwpCurrent;
     for(const f of e.undo.splice(0).reverse())try{f();}catch{}
-    for(const [n,mark]of e.moves.splice(0).reverse())if(mark.parentNode)mark.replaceWith(n);
+    for(const [n,mark]of e.moves.splice(0).reverse())if(mark.parentNode){
+      const editor=editorFor(n);
+      mark.replaceWith(n);
+      if(editor)n.after(editor);
+    }
     e.page.parentElement?.classList.remove('cwp-dock-editing');
     e.page.remove();e.mhead?.remove();panel?.classList.remove('cwp-edit-open');if(!replacing)doc.documentElement.classList.remove('cwp-editing');
     // 列表滚动位置不变：保存会让原生整表重画，等它画完再放回去。

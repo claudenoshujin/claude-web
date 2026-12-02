@@ -733,6 +733,7 @@ html[data-cw-settings-unified] #left-nav-panel[data-cw-preset-tab] {--cwp-page:v
 #left-nav-panel .cw-pm-list .cw-pm-row>.cw-pm-number {display:none!important}
 #left-nav-panel .cw-pm-row>.drag-handle {display:grid!important;place-items:center!important;grid-area:1/1!important;position:static!important;inset:auto!important;width:20px!important;height:24px!important;font-size:0!important;cursor:grab!important;touch-action:none!important}
 #left-nav-panel .cw-pm-row>.drag-handle::before {content:'⠿'!important;display:block!important;font:18px/1 sans-serif!important;color:var(--cwus-muted)!important}
+#left-nav-panel .cw-pm-row>.drag-handle>.clawd-prompt-drag-glyph {--clawd-prompt-drag-glyph-display:none}
 #left-nav-panel .cw-pm-filtering .cw-pm-row>.drag-handle {opacity:.35!important;cursor:default!important;touch-action:auto!important}
 #left-nav-panel .cw-pm-multi .cw-pm-row>.drag-handle, #left-nav-panel .cw-pm-multi .cw-pm-row>.prompt-manager-toggle-action, #left-nav-panel .cw-pm-multi .cw-pm-row>.cw-pm-chev {display:none!important}
 #left-nav-panel .cw-pm-row:is(.cw-pm-selected,.cw-pm-current) {background:var(--cwp-row-hover)!important}
