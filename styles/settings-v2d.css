@@ -64,6 +64,13 @@ html[data-cw-settings-unified] .cw2 .cw-v4-range .cw-v4-num{--cwus-number-w:62px
 html[data-cw-settings-unified] .cw2 .cw-v4-rangebox>input[type=range]::-webkit-slider-runnable-track{background:var(--cwus-line)!important}
 html[data-cw-settings-unified] .cw2 .cw-v4-rangebox>input[type=range]::-webkit-slider-thumb{width:16px!important;height:16px!important;margin-top:-6px!important;background:#fff!important;border:1px solid var(--cwus-line)!important;box-shadow:0 1px 2px rgba(0,0,0,.18)!important}
 /* G11 开关：34×20，蓝色（夜间也蓝），圆点上下居中 */
+/* Compact switches already position the thumb with top and left. */
+html[data-cw-settings-unified] .cw2 :is(.cw-v4-row-controls>input[type=checkbox],input[type=checkbox].cw2-switch),
+html[data-cw-settings-unified] .cw2-ext #extensions_notify_updates,
+html[data-cw-settings-unified] .cw2-persona .cw2-pgroup .cw-v4-row-controls>input[type=checkbox]{
+ --cwus-switch-thumb-margin:0;
+ --cwus-switch-travel:0px;
+}
 html[data-cw-settings-unified] .cw2 :is(.cw-v4-row-controls>input[type=checkbox],input[type=checkbox].cw2-switch){width:34px!important;min-width:34px!important;max-width:34px!important;height:20px!important;min-height:20px!important;max-height:20px!important;padding:0!important;border-radius:999px!important}
 html[data-cw-settings-unified] .cw2 :is(.cw-v4-row-controls>input[type=checkbox],input[type=checkbox].cw2-switch)::before{width:14px!important;height:14px!important;left:3px!important;top:3px!important}
 html[data-cw-settings-unified] .cw2 :is(.cw-v4-row-controls>input[type=checkbox],input[type=checkbox].cw2-switch):checked{background:var(--cwus-blue)!important}
