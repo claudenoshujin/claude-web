@@ -1,7 +1,7 @@
 /* 层顺序：cw-settings-v2d 排在 spec 前面，!important 时压过 spec / round3 / unified（见 settings-v2d.css 开头）。 */
 @layer cw-settings-visibility,cw-settings-v2d;
-@import url('./settings-unified.css?v=2.0.177');
-@import url('./settings-v2d.css?v=2.0.177');
+@import url('./settings-unified.css?v=2.0.178');
+@import url('./settings-v2d.css?v=2.0.178');
 /* Mobile: keep a fixed element in a message from making the root touch-scrollable. */
 html[data-cw-v4][data-claude-layout="mobile"]{overflow-y:hidden!important}
 /* Keep message fixed elements anchored to the viewport, not a scrollable root. */
@@ -374,8 +374,8 @@ html[data-cw-v4] body #chat>.mes .mes_block{margin-left:0!important;padding-left
    html body:not(.clawd-welcome) #chat > .mes[is_user] … 的 42px 头像规则（含 min-width），
    这里带上同样的 :not(.clawd-welcome) 和 [is_user] 才压得过它，否则头像会盖住名字。 */
 html[data-cw-v4] body:not(.clawd-welcome) #chat>.mes[is_user] .mesAvatarWrapper .avatar,html[data-cw-v4] body:not(.clawd-welcome) #chat>.mes[is_user] .mesAvatarWrapper .avatar img{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;left:0!important;top:0!important;border-radius:50%!important}
-html[data-cw-v4][data-claude-avatars="on"] body:not(.clawd-welcome) #chat>.mes[is_user="false"]>.mesAvatarWrapper{position:absolute!important;left:0!important;top:12px!important;width:28px!important;min-width:28px!important;height:28px!important;margin:0!important}
-html[data-cw-v4][data-claude-avatars="on"] body:not(.clawd-welcome) #chat>.mes[is_user="false"] .ch_name{padding-left:38px!important;min-height:28px!important;align-items:center!important;margin-bottom:6px}
+html[data-cw-v4][data-claude-avatars="on"] body:not(.clawd-welcome,.hideChatAvatars) #chat>.mes[is_user="false"]>.mesAvatarWrapper{position:absolute!important;left:0!important;top:12px!important;width:28px!important;min-width:28px!important;height:28px!important;margin:0!important}
+html[data-cw-v4][data-claude-avatars="on"] body:not(.clawd-welcome,.hideChatAvatars) #chat>.mes[is_user="false"] .ch_name{padding-left:38px!important;min-height:28px!important;align-items:center!important;margin-bottom:6px}
 html[data-cw-v4] body.cw-v4-group-chat #chat>.mes[is_user="false"] .ch_name{display:flex!important}
 html[data-cw-v4] body #chat .mes_text table{border-collapse:collapse!important;border:0!important}
 html[data-cw-v4] body #chat .mes_text th, html[data-cw-v4] body #chat .mes_text td{border:0!important;border-bottom:1px solid var(--cw-v4-line)!important;background:none!important;padding:8px 14px 8px 0!important}
@@ -2639,7 +2639,7 @@ html[data-cw-v4][data-claude-integrated-theme="night"] body #top-settings-holder
   html[data-cw-v4] .cw-menu.cw-recent-menu-list .cw-recent-ic{display:none!important}
   html[data-cw-v4] .cw-menu.cw-recent-menu-list .cw-menu-item.cw-menu-item{min-height:28px!important;padding:0 28px 0 10px!important;border-radius:6px!important}
   html[data-cw-v4] .cw-menu.cw-recent-menu-list .cw-menu-sep{margin:4px 6px!important}
-  html[data-cw-v4][data-claude-avatars="on"] body:not(.clawd-welcome) #chat>.mes.mes[is_user="false"]>.mesAvatarWrapper{width:34px!important;min-width:34px!important;height:34px!important;top:9px!important}html[data-cw-v4][data-claude-avatars="on"] body:not(.clawd-welcome) #chat>.mes.mes[is_user="false"] .mesAvatarWrapper .avatar,html[data-cw-v4][data-claude-avatars="on"] body:not(.clawd-welcome) #chat>.mes.mes[is_user="false"] .mesAvatarWrapper .avatar img{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}html[data-cw-v4][data-claude-avatars="on"] body:not(.clawd-welcome) #chat>.mes.mes[is_user="false"] .ch_name{padding-left:44px!important;min-height:34px!important}html[data-cw-v4] body #chat .mes.mes[is_user="false"] .ch_name .name_text{font-size:16px!important}html[data-cw-v4] body #chat .mes.mes[is_user="false"] .ch_name .timestamp{font-size:12.5px!important}
+  html[data-cw-v4][data-claude-avatars="on"] body:not(.clawd-welcome,.hideChatAvatars) #chat>.mes.mes[is_user="false"]>.mesAvatarWrapper{width:34px!important;min-width:34px!important;height:34px!important;top:9px!important}html[data-cw-v4][data-claude-avatars="on"] body:not(.clawd-welcome,.hideChatAvatars) #chat>.mes.mes[is_user="false"] .mesAvatarWrapper .avatar,html[data-cw-v4][data-claude-avatars="on"] body:not(.clawd-welcome,.hideChatAvatars) #chat>.mes.mes[is_user="false"] .mesAvatarWrapper .avatar img{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}html[data-cw-v4][data-claude-avatars="on"] body:not(.clawd-welcome,.hideChatAvatars) #chat>.mes.mes[is_user="false"] .ch_name{padding-left:44px!important;min-height:34px!important}html[data-cw-v4] body #chat .mes.mes[is_user="false"] .ch_name .name_text{font-size:16px!important}html[data-cw-v4] body #chat .mes.mes[is_user="false"] .ch_name .timestamp{font-size:12.5px!important}
 }
 @media(max-width:700px){
   html[data-cw-v4] .cw-menu.cw-recent-menu-list.cw-recent-menu-list{width:190px!important}
@@ -3923,4 +3923,14 @@ html[data-cw-v4] body>.yuzi-bottom-root[style*="--cw-yuzi-top"]>.yuzi-bottom-pan
 /* CW repositions the native edit controls. Hide BaiBai's extra copies in this editor. */
 html[data-cw-v4][data-claude-ui="web"] body #chat > .mes:has(#curEditTextarea) .bai-bai-toolkit-message-edit-bottom-actions {
   display: none !important;
+}
+
+/* Keep the wrapper's native message stats when enabled; hide the empty avatar slot. */
+html[data-cw-v4]:is([data-claude-avatars="off"],:has(body.hideChatAvatars)) body:not(.clawd-welcome) #chat>.mes[is_user]>.mesAvatarWrapper>.avatar{display:none!important}
+html[data-cw-v4]:is([data-claude-avatars="off"],:has(body.hideChatAvatars)) body.no-mesIDDisplay.no-timer.no-tokenCount:not(.clawd-welcome) #chat>.mes[is_user]>.mesAvatarWrapper{display:none!important}
+
+/* Mixed HTML messages retain their embedded layout. Scope the override to ordinary prose. */
+html[data-cw-v4][data-cw-reading-spacing][data-claude-layout] body:not(.clawd-welcome) #chat>.mes[is_system="false"]:is([is_user="true"],[is_user="false"])>.mes_block>.mes_text:not([style]):not(:has(> :not(:is(a,em,strong,b,i,u,s,del,sup,sub,br,wbr,code,mark,q,span:not([class],[style],[id]))))),
+html[data-cw-v4][data-cw-reading-spacing][data-claude-layout] body:not(.clawd-welcome) #chat>.mes[is_system="false"]:is([is_user="true"],[is_user="false"])>.mes_block>.mes_text:not([style]) > :is(p,ul,ol,blockquote):not([class],[style],[id]):not(:has(div,section,article,main,iframe,figure,details,pre,table,style)){
+  line-height:var(--cw-reading-spacing)!important
 }

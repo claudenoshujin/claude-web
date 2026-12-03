@@ -1,4 +1,4 @@
-import { saveRestoredTheme, hostScriptLoads } from './theme-restore.js?v=2.0.177';
+import { saveRestoredTheme, hostScriptLoads } from './theme-restore.js?v=2.0.178';
 
 // Candidate (not published): CW no longer locks onto a fingerprint-verified
 // native preset. It applies its own bundled copy of the stock "Dark Lite"
@@ -122,11 +122,13 @@ export async function prepareNativeTheme(hostWindow = window, {restoreFields = [
   const usable = typeof original.theme === 'string' && original.theme && !isClaudeTheme(original.theme);
   const restore = usable ? original : clone(BUILTIN_DARK_LITE);
   // Base CW runs on: bundled Dark Lite values; no preset lookup, no fingerprint.
-  Object.assign(settings, clone(BUILTIN_DARK_LITE));
+  const base = clone(BUILTIN_DARK_LITE);
+  if (typeof settings.hideChatAvatars_enabled === 'boolean') base.hideChatAvatars_enabled = settings.hideChatAvatars_enabled;
+  Object.assign(settings, base);
   const select = hostWindow.document.querySelector('#themes');
   if (select && [...select.options].some(option => option.value === BUILTIN_DARK_LITE.theme)) select.value = BUILTIN_DARK_LITE.theme;
   const customCss = hostWindow.document.querySelector('#customCSS');
   if (customCss) { customCss.value = ''; hostWindow.jQuery?.(customCss).trigger('input'); }
-  await saveRestoredTheme(hostWindow, context, clone(BUILTIN_DARK_LITE));
+  await saveRestoredTheme(hostWindow, context, base);
   return {ready:true, theme:BUILTIN_DARK_LITE.theme, manual:false, restore, restoreSource: usable ? 'original' : 'builtin'};
 }

@@ -1,10 +1,10 @@
-import { installIOSKeyboardScroll } from './ios-keyboard-scroll.js?v=2.0.177';
-import { installIOSComposerFocus } from './ios-composer-focus.js?v=2.0.177';
-import { parseRecentTime } from './recent-time.js?v=2.0.177';
-import { officialIcons as recentBadgeIcons } from './official-icons.js?v=2.0.177';
-import { installChatTools } from './chat-tools.js?v=2.0.177';
-import { preferencesFor, RELOAD_STORAGE_HINT } from './preferences.js?v=2.0.177';
-import { tr } from './official-i18n.js?v=2.0.177';
+import { installIOSKeyboardScroll } from './ios-keyboard-scroll.js?v=2.0.178';
+import { installIOSComposerFocus } from './ios-composer-focus.js?v=2.0.178';
+import { parseRecentTime } from './recent-time.js?v=2.0.178';
+import { officialIcons as recentBadgeIcons } from './official-icons.js?v=2.0.178';
+import { installChatTools } from './chat-tools.js?v=2.0.178';
+import { preferencesFor, RELOAD_STORAGE_HINT, chatAvatarsVisible, setChatAvatarsVisible } from './preferences.js?v=2.0.178';
+import { tr } from './official-i18n.js?v=2.0.178';
 /* Claude Web 2.0 —— SillyTavern 扩展形态入口。
  *
  * 【2026-08-10 更正】这个文件现在就是源码，直接改它。
@@ -20,12 +20,12 @@ import { tr } from './official-i18n.js?v=2.0.177';
  *   localStorage['claude-web:layout']  = 'auto' | 'pc' | 'mobile'   默认 auto
  */
 
-import { installStreamFollow } from "./stream-follow.js?v=2.0.177";
-import { installOfficialLayout } from "./official-layout.js?v=2.0.177";
-import { installHalloween } from "./halloween.js?v=2.0.177";
-import { buildClawdRig } from "./clawd-rig.js?v=2.0.177";
-import { installClawdRhythm } from "./clawd-rhythm.js?v=2.0.177";
-import { createClawdPile } from "./clawd-pile.js?v=2.0.177";
+import { installStreamFollow } from "./stream-follow.js?v=2.0.178";
+import { installOfficialLayout } from "./official-layout.js?v=2.0.178";
+import { installHalloween } from "./halloween.js?v=2.0.178";
+import { buildClawdRig } from "./clawd-rig.js?v=2.0.178";
+import { installClawdRhythm } from "./clawd-rhythm.js?v=2.0.178";
+import { createClawdPile } from "./clawd-pile.js?v=2.0.178";
 
 const CLAUDE_EXTENSION_MODE = true;
 
@@ -429,7 +429,7 @@ const CLAUDE_KEYBOARD_BUILD = {
      只改 CSS 内容、不改这个字符串，用户端（尤其 TauriTavern 这类会长期
      缓存磁盘资源的原生壳）拉到的还是旧样式表，看起来像"更新了但没修复"。
      以后只要改了 styles/*.css，这里必须跟着换一个新值。 */
-  id: '2.0.177-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
+  id: '2.0.178-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
     + '-' + CLAUDE_THEME_VARIANT + '-' + CLAUDE_LAYOUT + '-ext-local-fonts',
   mode: 'full',
 };
@@ -454,10 +454,10 @@ const CLAUDE_STYLE_HREF = CLAUDE_STYLE_URL.href;
 
 const officialStyle = document.createElement('link');
 officialStyle.rel = 'stylesheet';
-officialStyle.href = new URL('styles/official-layout.css?v=2.0.177-local-fonts', import.meta.url).href;
+officialStyle.href = new URL('styles/official-layout.css?v=2.0.178-local-fonts', import.meta.url).href;
 const localFontStyle = document.createElement('link');
 localFontStyle.rel = 'stylesheet';
-localFontStyle.href = new URL('styles/local-fonts.css?v=2.0.177', import.meta.url).href;
+localFontStyle.href = new URL('styles/local-fonts.css?v=2.0.178', import.meta.url).href;
 let optionalFontStyle;
 let optionalFontTimeout;
 
@@ -489,7 +489,7 @@ function removeOptionalChineseFonts() {
   optionalFontStyle = undefined;
 }
 document.documentElement.dataset.claudeEnabled = CLAUDE_ENABLED ? 'on' : 'off';
-const refinementStyle=document.createElement('link');refinementStyle.rel='stylesheet';refinementStyle.href=new URL('styles/interface-refinements.css?v=2.0.177',import.meta.url).href;if(CLAUDE_ENABLED)document.head.append(refinementStyle);
+const refinementStyle=document.createElement('link');refinementStyle.rel='stylesheet';refinementStyle.href=new URL('styles/interface-refinements.css?v=2.0.178',import.meta.url).href;if(CLAUDE_ENABLED)document.head.append(refinementStyle);
 if (CLAUDE_ENABLED) {
   document.head.append(localFontStyle);
   if (CLAUDE_UI_STYLE === 'web') document.head.append(officialStyle);
@@ -1802,13 +1802,14 @@ if (CLAUDE_ENABLED) {
 
   function valuesWithPreservedQuote(settings, values, resetTheme = false, variant = CLAUDE_THEME_VARIANT) {
     const next = { ...values };
+    if (typeof settings?.hideChatAvatars_enabled === 'boolean') next.hideChatAvatars_enabled = settings.hideChatAvatars_enabled;
     /* 用户颜色按日 / 夜各自的存档套上；选回 CW 主题（resetTheme）也照样套，
        它们独立存在 CW 自己的设置里，不会是别的主题带来的。 */
     const colorStore = readUserColorStore(), userColors = userColorsFor(variant, colorStore);
     for (const [key, value] of Object.entries(userColors)) if (Object.hasOwn(next, key)) next[key] = value;
     if (!resetTheme && isClaudeThemeName(settings?.theme)) {
       // Keep the established non-color user overrides; colors come from the per-variant store above.
-      for (const key of ['font_scale', 'chat_width', 'timer_enabled', 'timestamps_enabled', 'timestamp_model_icon', 'mesIDDisplay_enabled', 'message_token_count_enabled', 'hideChatAvatars_enabled', 'expand_message_actions', 'show_swipe_num_all_messages', 'click_to_edit', 'reasoning_auto_expand', 'compact_input_area', 'hotswap_enabled', 'enableZenSliders', 'enableLabMode', 'reduced_motion', 'media_display', 'toastr_position']) {
+      for (const key of ['font_scale', 'chat_width', 'timer_enabled', 'timestamps_enabled', 'timestamp_model_icon', 'mesIDDisplay_enabled', 'message_token_count_enabled', 'expand_message_actions', 'show_swipe_num_all_messages', 'click_to_edit', 'reasoning_auto_expand', 'compact_input_area', 'hotswap_enabled', 'enableZenSliders', 'enableLabMode', 'reduced_motion', 'media_display', 'toastr_position']) {
         if (Object.hasOwn(settings, key) && Object.hasOwn(next, key)) next[key] = settings[key];
       }
       const css = String(settings.custom_css ?? ''), snapshot = readRestorePoint();
@@ -12602,7 +12603,7 @@ if (CLAUDE_ENABLED) {
   let syncSwatchesRef = () => {};
   /* 面板分区标题和条件显示由 mount() 统一维护。预设切换在 mountPresets()
      里，所以同样用一个延迟绑定的引用搭桥，避免两边各写一份状态判断。 */
-  let syncPanelPresentationRef = () => {};
+  let syncPanelPresentationRef = () => {}, avatarSettingsObserver;
 
   /* 九个核心色的人话名字。用户看到的是「正文」不是 --cw-ink-0。 */
   const SWATCH_LABELS = {
@@ -12997,12 +12998,22 @@ if (CLAUDE_ENABLED) {
     });
 
     const avatarsBox = panel.querySelector('#claude-web-avatars');
-    avatarsBox.checked = read('avatars', ['on', 'off'], 'on') !== 'off';
+    const syncAvatars = () => {
+      const visible = chatAvatarsVisible(document);
+      if (avatarsBox.checked === visible) return;
+      avatarsBox.checked = visible;
+      syncPanelPresentationRef();
+    };
+    avatarsBox.checked = chatAvatarsVisible(document);
     avatarsBox.addEventListener('change', () => {
-      if (!write('avatars', avatarsBox.checked ? 'on' : 'off')) return;
-      document.documentElement.dataset.claudeAvatars = avatarsBox.checked ? 'on' : 'off';
+      setChatAvatarsVisible(window, avatarsBox.checked);
+      avatarsBox.checked = chatAvatarsVisible(document);
       syncPanelPresentationRef();
     });
+    avatarSettingsObserver?.disconnect();
+    avatarSettingsObserver = new MutationObserver(syncAvatars);
+    avatarSettingsObserver.observe(document.documentElement, {attributes:true, attributeFilter:['data-claude-avatars']});
+    avatarSettingsObserver.observe(document.body, {attributes:true, attributeFilter:['class']});
 
     const sideSwipeBox = panel.querySelector('#claude-web-side-swipe');
     if (CLAUDE_UI_STYLE !== 'classic') sideSwipeBox.closest('label').style.setProperty('display', 'none', 'important');

@@ -38,3 +38,23 @@ export function preferencesFor(win = window) {
   win.document?.addEventListener('DOMContentLoaded', notify, {once: true});
   return api;
 }
+
+// CW and the host each have an existing avatar preference. Reading never changes either.
+export function chatAvatarsVisible(doc) {
+  return doc.documentElement.dataset.claudeAvatars !== 'off' &&
+    !doc.body?.classList.contains('hideChatAvatars');
+}
+
+export function setChatAvatarsVisible(win, visible) {
+  const doc = win.document, value = visible ? 'on' : 'off';
+  preferencesFor(win).setItem('claude-web:avatars', value);
+  doc.documentElement.dataset.claudeAvatars = value;
+  if (visible && doc.body?.classList.contains('hideChatAvatars')) {
+    const native = doc.getElementById('hideChatAvatarsEnabled');
+    if (native?.checked && !native.disabled) {
+      native.checked = false;
+      native.dispatchEvent(new win.Event('input', {bubbles:true}));
+      native.dispatchEvent(new win.Event('change', {bubbles:true}));
+    }
+  }
+}
