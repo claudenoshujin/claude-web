@@ -1,5 +1,5 @@
-import { preferencesFor } from './preferences.js?v=2.0.178';
-import { processBackground } from './background-pixels.js?v=2.0.178';
+import { preferencesFor } from './preferences.js?v=2.0.179';
+import { processBackground } from './background-pixels.js?v=2.0.179';
 
 // Own a foreground image inside native background layers; never replace ST's
 // background URL, style, selection handlers, or any chat attachment.
