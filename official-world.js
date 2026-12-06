@@ -3,7 +3,7 @@
  * 所有读写都走原生控件或原生导出函数：CW 只搬位置、换外观；条目字段靠原生控件自己的
  * input/change 保存，CW 不存数据。搬走的原生节点都留 return 标记，关闭/销毁时放回。 */
 export function createWorldPage(h) {
-  const {win,t,L,make,button,icon,get,move,cleanup,state,menu,act,openEditor,showToggle,bindRowMenu,rowMore,phoneWide}=h,doc=win.document;
+  const {win,t,L,make,button,icon,get,move,cleanup,state,menu,act,openEditor,closeSettings,showToggle,bindRowMenu,rowMore,phoneWide}=h,doc=win.document;
   const WI_URL=()=>new URL('/scripts/world-info.js',win.location.href).href;
   let wi=null,wiLoading=null;
   const loadWI=()=>wiLoading||=import(WI_URL()).then(m=>{wi=m;return m;}).catch(()=>null);
@@ -212,14 +212,6 @@ export function createWorldPage(h) {
     const list=make('div','cw-v4-card cww-book-list'),empty=make('p','cwr-empty cww-empty',t('没有匹配的世界书','No matching World Info'));
     all.append(tools,list,empty);view.append(all);
     q.addEventListener('input',()=>paintBooks());
-    // 手机：列表下面再放一组「新建 / 导入」。
-    const opts=make('div','cw-v4-card cww-opts cww-phone-only');
-    for(const [label,id,ico] of [[t('新建世界书','New World Info'),'world_create_button',ICON.plus()],[t('导入','Import'),'world_import_button',ICON.imp()]]){
-      const r=make('div','cw-v4-row cww-row'),info=make('div','cw-v4-row-info');
-      info.append(make('div','cw-v4-row-title',label));r.append(iconBox(ico),info);
-      r.tabIndex=0;r.setAttribute('role','button');r.addEventListener('click',()=>get(id)?.click());opts.append(r);
-    }
-    view.append(opts);
     // 选择模式：底部浮条，和预设的多选浮条同一个组件。
     const bar=make('div','cwr-selection-bar cww-selection-bar'),cnt=make('span','');bar.hidden=true;
     bar.append(cnt,btn(t('取消','Cancel'),()=>stopSelecting(true),'cwr-btn cwr-ghost'),btn(t('导出','Export'),()=>exportSelected(),'cwr-btn'),btn(t('删除','Delete'),()=>removeSelected(),'cwr-btn cwr-danger'));
@@ -920,7 +912,13 @@ export function createWorldPage(h) {
     if(!ui)return;const v=ui.view,head=doc.querySelector('.cw-v4-shell .cw-v4-head');
     const want=phoneWide()&&head&&ui.panel.classList.contains('openDrawer')&&!ui.panel.classList.contains('cw-v4-inactive');
     if(!want){ui.mobileHead?.remove();return;}
-    let m=ui.mobileHead;if(!m){m=ui.mobileHead=make('div','cwr-mobile-head cww-mobile-head');}
+    let m=ui.mobileHead;
+    if(!m){
+      m=ui.mobileHead=make('div','cwr-mobile-head cww-mobile-head');
+      ui.mobileClose=button('',closeSettings,'cw-v4-close');
+      ui.mobileClose.append(icon('close'));
+      ui.mobileClose.setAttribute('aria-label',L('关闭设置'));
+    }
     const key=v+'|'+currentBook()+'|'+ui.selecting+'|'+ui.selected.size;
     if(m.dataset.key!==key||!m.isConnected){m.dataset.key=key;const back=(label,to)=>{const b=btn(label,()=>go(to),'cwr-head-back cww-head-back',ICON.back());return b;};
       if(v==='home'&&ui.selecting)m.replaceChildren(button(t('取消','Cancel'),()=>stopSelecting(true),'cwr-head-back'),make('h1','',t(`已选 ${ui.selected.size} 本`,`${ui.selected.size} selected`)),button(t('全选','Select all'),()=>selectAll(),'cwr-head-action'));
@@ -928,6 +926,7 @@ export function createWorldPage(h) {
       else if(v==='book'){const more=button('',()=>{const d=ui.views.book.querySelector('.cww-book-more');if(d)d.open=!d.open;},'cwr-head-action cww-head-ic');more.append(ICON.more());more.setAttribute('aria-label',t('更多','More'));m.replaceChildren(back(t('世界书','World Info'),'home'),make('h1','',currentBook()),more);}
       else if(v==='entry'){const more=button('',()=>{const d=ui.editing?.menu;if(!d)return;d.cwAnchor=more;d.open=!d.open;},'cwr-head-action cww-head-ic');more.append(ICON.more());more.setAttribute('aria-label',t('更多','More'));const right=make('span','cww-head-right');right.append(more,button(t('完成','Done'),()=>go('book'),'cwr-head-action cww-head-done'));m.replaceChildren(back(currentBook(),'book'),make('h1',''),right);}
       else m.replaceChildren(back(t('世界书','World Info'),'home'),make('h1','',t('激活设置','Activation settings')),make('span','cww-head-spacer'));
+      m.append(ui.mobileClose);
     }
     // 条目页顶栏标题跟着名字走（v2f：页内不再显示标题）。
     if(v==='entry'){const h1=m.querySelector(':scope>h1'),tt=ui.editing?.title?.()||'';if(h1&&h1.textContent!==tt)h1.textContent=tt;}

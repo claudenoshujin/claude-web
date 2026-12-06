@@ -224,7 +224,7 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
   /* ---------------- 世界书 ----------------
    * 2.0.341：整页重排见 official-world.js（首页 / 书页 / 条目页 / 激活设置 / 内容放大）。 */
   const presetEdit=createPresetEdit({win,t,make,button,icon,phoneWide:()=>phoneWide(),onReady:()=>presetList.refresh()});
-  const worldPage=createWorldPage({win,t,L,make,button,icon,get,move,cleanup,state,menu,act,openEditor,showToggle,bindRowMenu,rowMore,phoneWide:()=>phoneWide()});
+  const worldPage=createWorldPage({win,t,L,make,button,icon,get,move,cleanup,state,menu,act,openEditor,closeSettings,showToggle,bindRowMenu,rowMore,phoneWide:()=>phoneWide()});
   function world(panel){const started=begin(panel);if(!started)return;const {s,page}=started;
     worldPage.build(panel,s,page);
     finish(s);
@@ -951,12 +951,12 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
     head.append(make('h2','',L('角色卡')),search);
     head.append(make('span','cw2-note',t('点一个角色看详情；行尾 ⋯ 可以直接聊天、复制、导出、删除。','Open a character to view its details. Use ⋯ to start a chat, copy, export, or delete.')));
     head.append(make('span','cw2-sp'));
-    for(const [native,label,glyph,primary] of [[importButton,'导入','imp',false],[createButton,'新建角色','plus',true]]){
-      if(!native)continue;
-      move(s,act(s,native,label,false,primary),head);
-      native.prepend(created(s,popIcon(glyph)));
+    if(importButton){
+      move(s,act(s,importButton,'导入'),head);
+      importButton.prepend(created(s,popIcon('imp')));
     }
     const actions=menu(s,[
+      ['新建角色',createButton,false,null,'plus'],
       ['新建群聊',get('rm_button_group_chats'),false,null,'plus'],
       ['从网址导入',get('external_import_button'),false,null,'ext'],
       ['批量编辑',get('bulkEditButton'),false,null,'pencil'],

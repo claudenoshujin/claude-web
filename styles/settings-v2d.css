@@ -329,6 +329,9 @@ html[data-cw-settings-unified] .cw2-fmt .cw2-grow:has(.cw2-sqt)>.cw-v4-card{flex
 
 /* ── 偏好页（.cw2-pref：高级 + 第 7 节六页）── */
 html[data-cw-settings-unified] .cw-v4-pref-page.cw2:not([hidden]){display:block!important}
+html[data-cw-settings-unified] .cw-v4-pref-pages>.cw-v4-pref-page:not([hidden])~.cw-v4-pref-page:not([hidden]){
+  padding-block-start:24px;
+}
 html[data-cw-settings-unified] .cw2-pref .cw2-bar>.cw-v4-pref-title{margin:0 14px 0 0!important;font-size:20px!important}
 html[data-cw-settings-unified] .cw2-pref .cw2-bar>.cw-v4-lede{margin:0!important;font-size:12.5px!important;flex:0 1 auto!important}
 html[data-cw-settings-unified] .cw2-pref .cw2-cols{margin-top:0!important}
@@ -854,7 +857,17 @@ html[data-cw-v4] body #top-settings-holder .cw-v4-panel button.cw-v4-row-more:fo
 html[data-cw-v4] #WorldInfo .cww-row-more {border:1px solid var(--cwus-line)!important;background:var(--cwus-surface)!important}
 html[data-cw-v4] #WorldInfo .cww-row-more:is(:hover,[aria-expanded="true"]) {background:var(--cwus-hover)!important}
 html[data-cw-settings-unified] #WorldInfo :is(.cww-selecting,.cww-native-entries) .cww-row-more {display:none!important}
-html[data-cw-settings-unified] #WorldInfo .cww-v-home .cww-opts .cww-row {min-height:60px!important}
+@media(max-width:700px){
+  html[data-cw-settings-unified] #WorldInfo .cww-v-home>.cww-head {display:flex!important;margin-bottom:12px!important}
+  html[data-cw-settings-unified] #WorldInfo .cww-v-home>.cww-head>h2,
+  html[data-cw-settings-unified] #WorldInfo .cww-v-home .cww-head #world_create_button {display:none!important}
+  html[data-cw-settings-unified] .cww-mobile-head {padding-inline-end:52px!important}
+  html[data-cw-settings-unified] .cww-mobile-head>.cw-v4-close {
+    position:absolute!important;top:50%!important;right:10px!important;transform:translateY(-50%)!important;
+  }
+  html[data-cw-settings-unified] .cww-mobile-head>h1 {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html[data-cw-settings-unified] .cww-mobile-head:has(>.cwr-head-back.cww-head-ic)>h1 {position:absolute;inset-inline:104px}
+}
 html[data-cw-settings-unified] #WorldInfo .cww-kt :is(textarea:not(.select2-search__field),.select2-selection) {
   box-sizing:border-box!important;height:36px!important;min-height:36px!important;max-height:36px!important;
   border:1px solid var(--cwus-line)!important;border-radius:9px!important;background:var(--cwus-canvas)!important;
@@ -1023,15 +1036,11 @@ html[data-cw-settings-unified] dialog.popup .cw2-world-select .select2-search--i
 }
 
 /* v2e character list and existing-character editor. */
-.cw-v4-shell .cw2-char-mobile-create {display:none}
 html[data-cw-settings-unified] .cw2-char-sticky {
   position:sticky; top:0; z-index:5; background:var(--cwus-canvas);
   padding-bottom:8px;
 }
 html[data-cw-settings-unified] .cw2-char-bar>.cwr-search-box {width:min(300px,35%)!important; flex:0 1 300px!important; margin-bottom:0!important}
-html[data-cw-settings-unified] .cw2-char-bar>#rm_button_create {
-  background:var(--cwus-ink)!important; color:var(--cwus-canvas)!important;
-}
 html[data-cw-settings-unified] .cw2-char-filters {display:flex; align-items:center; gap:12px; margin-top:12px}
 html[data-cw-settings-unified] .cw2-char-filters .cw-v4-tags {min-width:0; flex:1}
 html[data-cw-settings-unified] .cw2-char-filters .rm_tag_controls {margin:0!important}
@@ -1124,16 +1133,11 @@ html[data-cw-settings-unified] .cw2-char-hero .cw-v4-hero-chat {
   html[data-cw-settings-unified] body:not(.charListGrid) .cw2-char-list #rm_print_characters_block {grid-template-columns:minmax(0,1fr)}
   html[data-cw-settings-unified] body:not(.charListGrid) .cw2-char-list #rm_print_characters_block>:nth-child(even) {border-inline-start:0!important}
   html[data-cw-settings-unified] body:not(.charListGrid) .cw2-char-list #rm_print_characters_block>:nth-last-child(2) {border-bottom:1px solid var(--cwus-soft)!important}
-  html[data-cw-settings-unified] .cw2-char-bar>:is(h2,.cw2-note,.cw2-sp,#character_import_button,#rm_button_create),
+  html[data-cw-settings-unified] .cw2-char-bar>:is(h2,.cw2-note,.cw2-sp,#character_import_button),
   html[data-cw-settings-unified] .cw2-char-sort {display:none!important}
   html[data-cw-settings-unified] .cw2-char-bar>.cwr-search-box {width:auto!important; flex:1!important}
   html[data-cw-settings-unified] .cw2-char-bar .cw-v4-more-list>.cw2-char-mobile-import.cw-v4-more-item {display:flex!important}
   html[data-cw-settings-unified] .cw2-char-list .cw2-char-phone-sort {display:inline-flex!important}
-  html[data-cw-settings-unified] body:has(#rm_characters_block:not([hidden],[data-cw-off]) .cw2-char-list) .cw-v4-shell[data-panel="right-nav-panel"] .cw2-char-mobile-create {
-    display:grid; place-items:center; position:absolute; top:50%; right:44px; transform:translateY(-50%);
-    width:32px; height:32px; border:0; border-radius:8px; background:transparent; color:var(--cwus-ink); pointer-events:auto;
-  }
-  html[data-cw-settings-unified] .cw2-char-mobile-create svg {width:18px; height:18px}
   html[data-cw-settings-unified] .cw2-char-filters {overflow:auto; scrollbar-width:none}
   html[data-cw-settings-unified] .cw2-char-filters .cw-v4-tags {width:max-content!important; flex:none}
   html[data-cw-settings-unified] .cw2-char-edit>.cw2-char-tabs {position:sticky; top:0; z-index:4; background:var(--cwus-canvas)}
@@ -1226,7 +1230,7 @@ html[data-cw-settings-unified] .cw2-char-phone-head, html[data-cw-settings-unifi
 html[data-cw-settings-unified] .cw2-char-hero #result_info_text>:not(.cw2-char-total) {display:none!important}
 html[data-cw-settings-unified] .cw2-char-hero .cw-v4-hero-who>.cw-v4-hero-name {width:auto!important; max-width:min(50%,360px)!important}
 html[data-cw-settings-unified] .cw2-char-hero #result_info_text>.cw2-char-total {font-size:12.5px!important}
-html[data-cw-settings-unified] .cw2-char-bar :is(#character_import_button,#rm_button_create)>svg {display:block!important; width:15px!important; height:15px!important; margin-inline-end:5px; flex:none}
+html[data-cw-settings-unified] .cw2-char-bar #character_import_button>svg {display:block!important; width:15px!important; height:15px!important; margin-inline-end:5px; flex:none}
 html[data-cw-settings-unified] .cw2-char-filters .rm_tag_filter {align-items:center}
 html[data-cw-settings-unified] .cw2-char-filters .filterByFolder {margin-inline-end:8px!important}
 html[data-cw-settings-unified] .cw2-char-filters .filterByFolder::after {
