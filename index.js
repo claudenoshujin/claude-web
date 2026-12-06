@@ -1,10 +1,10 @@
-import { installIOSKeyboardScroll } from './ios-keyboard-scroll.js?v=2.0.180';
-import { installIOSComposerFocus } from './ios-composer-focus.js?v=2.0.180';
-import { parseRecentTime } from './recent-time.js?v=2.0.180';
-import { officialIcons as recentBadgeIcons } from './official-icons.js?v=2.0.180';
-import { installChatTools } from './chat-tools.js?v=2.0.180';
-import { preferencesFor, RELOAD_STORAGE_HINT, chatAvatarsVisible, setChatAvatarsVisible } from './preferences.js?v=2.0.180';
-import { tr } from './official-i18n.js?v=2.0.180';
+import { installIOSKeyboardScroll } from './ios-keyboard-scroll.js?v=2.0.181';
+import { installIOSComposerFocus } from './ios-composer-focus.js?v=2.0.181';
+import { parseRecentTime } from './recent-time.js?v=2.0.181';
+import { officialIcons as recentBadgeIcons } from './official-icons.js?v=2.0.181';
+import { installChatTools } from './chat-tools.js?v=2.0.181';
+import { preferencesFor, RELOAD_STORAGE_HINT, chatAvatarsVisible, setChatAvatarsVisible } from './preferences.js?v=2.0.181';
+import { tr } from './official-i18n.js?v=2.0.181';
 /* Claude Web 2.0 —— SillyTavern 扩展形态入口。
  *
  * 【2026-08-10 更正】这个文件现在就是源码，直接改它。
@@ -20,12 +20,12 @@ import { tr } from './official-i18n.js?v=2.0.180';
  *   localStorage['claude-web:layout']  = 'auto' | 'pc' | 'mobile'   默认 auto
  */
 
-import { installStreamFollow } from "./stream-follow.js?v=2.0.180";
-import { installOfficialLayout } from "./official-layout.js?v=2.0.180";
-import { installHalloween } from "./halloween.js?v=2.0.180";
-import { buildClawdRig } from "./clawd-rig.js?v=2.0.180";
-import { installClawdRhythm } from "./clawd-rhythm.js?v=2.0.180";
-import { createClawdPile } from "./clawd-pile.js?v=2.0.180";
+import { installStreamFollow } from "./stream-follow.js?v=2.0.181";
+import { installOfficialLayout } from "./official-layout.js?v=2.0.181";
+import { installHalloween } from "./halloween.js?v=2.0.181";
+import { buildClawdRig } from "./clawd-rig.js?v=2.0.181";
+import { installClawdRhythm } from "./clawd-rhythm.js?v=2.0.181";
+import { createClawdPile } from "./clawd-pile.js?v=2.0.181";
 
 const CLAUDE_EXTENSION_MODE = true;
 
@@ -429,7 +429,7 @@ const CLAUDE_KEYBOARD_BUILD = {
      只改 CSS 内容、不改这个字符串，用户端（尤其 TauriTavern 这类会长期
      缓存磁盘资源的原生壳）拉到的还是旧样式表，看起来像"更新了但没修复"。
      以后只要改了 styles/*.css，这里必须跟着换一个新值。 */
-  id: '2.0.180-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
+  id: '2.0.181-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
     + '-' + CLAUDE_THEME_VARIANT + '-' + CLAUDE_LAYOUT + '-ext-local-fonts',
   mode: 'full',
 };
@@ -454,10 +454,10 @@ const CLAUDE_STYLE_HREF = CLAUDE_STYLE_URL.href;
 
 const officialStyle = document.createElement('link');
 officialStyle.rel = 'stylesheet';
-officialStyle.href = new URL('styles/official-layout.css?v=2.0.180-local-fonts', import.meta.url).href;
+officialStyle.href = new URL('styles/official-layout.css?v=2.0.181-local-fonts', import.meta.url).href;
 const localFontStyle = document.createElement('link');
 localFontStyle.rel = 'stylesheet';
-localFontStyle.href = new URL('styles/local-fonts.css?v=2.0.180', import.meta.url).href;
+localFontStyle.href = new URL('styles/local-fonts.css?v=2.0.181', import.meta.url).href;
 let optionalFontStyle;
 let optionalFontTimeout;
 
@@ -489,7 +489,7 @@ function removeOptionalChineseFonts() {
   optionalFontStyle = undefined;
 }
 document.documentElement.dataset.claudeEnabled = CLAUDE_ENABLED ? 'on' : 'off';
-const refinementStyle=document.createElement('link');refinementStyle.rel='stylesheet';refinementStyle.href=new URL('styles/interface-refinements.css?v=2.0.180',import.meta.url).href;if(CLAUDE_ENABLED)document.head.append(refinementStyle);
+const refinementStyle=document.createElement('link');refinementStyle.rel='stylesheet';refinementStyle.href=new URL('styles/interface-refinements.css?v=2.0.181',import.meta.url).href;if(CLAUDE_ENABLED)document.head.append(refinementStyle);
 if (CLAUDE_ENABLED) {
   document.head.append(localFontStyle);
   if (CLAUDE_UI_STYLE === 'web') document.head.append(officialStyle);
@@ -9334,6 +9334,7 @@ if (CLAUDE_ENABLED) {
     const cleanup = () => {
       if (raf) hostWindow.cancelAnimationFrame(raf);
       raf = 0;
+      panel.removeAttribute('data-cw-rail-panel-ready');
       if (mobileNavPanelCleanup === cleanup) mobileNavPanelCleanup = null;
     };
     const wait = () => {
@@ -9341,39 +9342,42 @@ if (CLAUDE_ENABLED) {
       // 等待途中重新开关了侧栏（任务号变了 / 侧栏已收）就作废。
       if (destroyed || token !== mobileMenuCloseToken || !isMobileMenuOpen()) { cleanup(); return; }
       const shell = hostDocument.querySelector('.cw-v4-shell');
-      const shown = panel.classList.contains('openDrawer') && shell && !shell.hidden && shell.dataset.panel === panel.id;
-      // 新页在上一帧已经画出来（shownFrames 至少 1），这一帧再收；酒馆一直没打开它时，约 5 秒后照样收起，不把侧栏卡住。
-      if ((shown && shownFrames++ >= 1) || ++frames > 300) { cleanup(); closeMobileMenu(); return; }
+      // A pinned or stale native panel can keep openDrawer while still hidden by CW.
+      const style = hostWindow.getComputedStyle(panel);
+      const shown = panel.matches('.openDrawer:not(.closedDrawer,.cw-v4-inactive)')
+        && shell && !shell.hidden && shell.dataset.panel === panel.id
+        && style.display !== 'none' && style.visibility === 'visible'
+        && panel.offsetWidth > 0 && panel.offsetHeight > 0;
+      if (shown) {
+        if (!panel.hasAttribute('data-cw-rail-panel-ready')) panel.setAttribute('data-cw-rail-panel-ready','');
+        if (++shownFrames >= 2) { cleanup(); closeMobileMenu(); return; }
+      } else {
+        if (panel.hasAttribute('data-cw-rail-panel-ready')) panel.removeAttribute('data-cw-rail-panel-ready');
+        shownFrames = 0;
+      }
+      // No rendered target: do not hide the current page or forcibly close the rail.
+      if (++frames > 120) { cleanup(); return; }
       raf = hostWindow.requestAnimationFrame(wait);
     };
     mobileNavPanelCleanup?.();
     mobileNavPanelCleanup = cleanup;
     // activate 用酒馆自己的开关按钮关旧页、开新页；这两次程序点击不能被当成「点了入口要收侧栏」。
+    let accepted = false;
     mobileNavActivating = true;
-    try { hostWindow.__claudeOfficialLayout?.activate(panel.id); } finally { mobileNavActivating = false; }
+    try { accepted = layout.activate(panel.id); } finally { mobileNavActivating = false; }
+    if (!accepted) { cleanup(); return; }
     raf = hostWindow.requestAnimationFrame(wait);
   }
-  async function startMobileNewChat() {
-    closeMobileMenu();
-    const native = hostDocument.querySelector(
-      '#option_start_new_chat, #new_chat, #newChat, [data-i18n="New Chat"], [data-i18n="Start new chat"]',
-    );
+  function startMobileNewChat() {
+    // Use the native handler and its generating, confirmation and temporary-chat
+    // rules. If the control is unavailable, do not call a lower-level chat API.
+    const native = hostDocument.getElementById('option_start_new_chat');
     if (native instanceof hostWindow.HTMLElement) {
+      closeMobileMenu();
       native.click();
       return;
     }
-    const context = getContext();
-    try {
-      if (typeof context?.executeSlashCommands === 'function') {
-        await context.executeSlashCommands('/newchat');
-        return;
-      }
-      const active = currentCharacter()?.index;
-      if (active !== undefined) await selectCharacter(active);
-    } catch (error) {
-      console.error('[Claude Clawd] 新建对话失败:', error);
-      hostWindow.toastr?.error?.(ccPrefersChinese() ? '无法新建对话。' : 'Could not start a new chat.');
-    }
+    hostWindow.toastr?.error?.(ccPrefersChinese() ? '无法新建对话：找不到酒馆的新会话按钮。' : 'Could not start a chat: the native New Chat control is unavailable.');
   }
 
   function refreshMobileNewChat() {
@@ -9504,7 +9508,7 @@ if (CLAUDE_ENABLED) {
         if (Date.now() < recentLongPressUntil) return;
         const drawerToggle = target.closest('.drawer-toggle');
         if (drawerToggle && isTauriTavernHost()) return;
-        if (!drawerToggle && !target.closest('.recentChat, .clawd-mobile-new-chat, .character_select')) return;
+        if (!drawerToggle && !target.closest('.recentChat, .character_select')) return;
         const panel = drawerToggle?.parentElement?.querySelector(':scope > .drawer-content');
         if (panel && hostDocument.documentElement.hasAttribute('data-cw-v4')) {
           if (!hostWindow.__claudeOfficialLayout?.has?.(panel.id)) {
@@ -9518,8 +9522,7 @@ if (CLAUDE_ENABLED) {
           if (event.isTrusted && isMobileMenuOpen()) {
             // 当前页：只收侧栏，页面滑回。别的页：原地换上新页，画好后再滑回（showPanelFromRail）。
             event.stopImmediatePropagation();
-            if (panel.classList.contains('openDrawer')) closeMobileMenu();
-            else showPanelFromRail(panel);
+            showPanelFromRail(panel);
             return;
           }
         }
@@ -9598,7 +9601,10 @@ if (CLAUDE_ENABLED) {
           scheduleMobileComposerInset();
           scheduleA2BoundsWarm();
         });
-        composerResizeObserver.observe(shell);
+        // QR reserve is top padding. The default content-box observer misses
+        // padding-only changes, leaving the mobile chat viewport at its old height.
+        try { composerResizeObserver.observe(shell, { box: 'border-box' }); }
+        catch { composerResizeObserver.observe(shell); }
       }
       scheduleMobileComposerInset();
       scheduleMobileComposerTranslate();

@@ -321,7 +321,15 @@ export function createWorldPage(h) {
     if(entries)move(s,entries,nativeHost);if(pager)move(s,pager,nativeHost);
     const hiddenTools=make('div','cw-v4-park');for(const id of ['OpenAllWIEntries','CloseAllWIEntries'])if(get(id))move(s,get(id),hiddenTools);
     const opts=make('div','cw-v4-card cww-opts cww-phone-only'),r=make('div','cw-v4-row cww-row');{const info=make('div','cw-v4-row-info');info.append(make('div','cw-v4-row-title',t('新建条目','New entry')));r.append(iconBox(ICON.plus()),info);}r.tabIndex=0;r.setAttribute('role','button');r.addEventListener('click',()=>get('world_popup_new')?.click());opts.append(r);
-    view.append(back,head,sub,tools,chips,legend,ehead,card,nativeHost,hiddenTools,opts);
+    view.append(back,head);
+    const importer=get('world_import_button');
+    if(importer){
+      // Same host picker as Home: importing a book does not merge entries into the open book.
+      const row=make('div','cww-book-import-tools');
+      row.append(btn(t('导入世界书','Import World Info'),()=>importer.click(),'cwr-btn cww-book-import',ICON.imp()));
+      view.append(row);
+    }
+    view.append(sub,tools,chips,legend,ehead,card,nativeHost,hiddenTools,opts);
     cleanup(s,bindRowMenu(list,'.cww-row-more',trigger=>{
       const entry=ui.nativeRows.get(trigger.closest('.cww-entry'));
       return entry?.isConnected?entryActions(entry):null;

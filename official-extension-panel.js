@@ -1,11 +1,11 @@
-import { dropAfter, clearDropLine, showDropLine, guardSortDrag } from './settings-drop-target.js?v=2.0.180';
-import { preferencesFor } from './preferences.js?v=2.0.180';
+import { dropAfter, clearDropLine, showDropLine, guardSortDrag } from './settings-drop-target.js?v=2.0.181';
+import { preferencesFor } from './preferences.js?v=2.0.181';
 
 // The catalog is presentation only. Plugin roots and their native handlers stay
 // in rm_extensions_block; the existing settings adapter owns field lifecycles.
-export function createExtensionPanel({win,t,make,button,icon,settings,openEditor}) {
+export function createExtensionPanel({win,t,make,button,icon,settings,openEditor,closeSettings}) {
   const doc=win.document,prefs=preferencesFor(win),key='claude-web:extensions-layout';
-  const style=make('link','');style.rel='stylesheet';style.href=new URL('styles/official-extension-panel.css?v=2.0.180',import.meta.url).href;doc.head.append(style);
+  const style=make('link','');style.rel='stylesheet';style.href=new URL('styles/official-extension-panel.css?v=2.0.181',import.meta.url).href;doc.head.append(style);
   // 作为正式仓 preview/ 里的前瞻版运行时，扩展身份（文件夹名、manifest）以根目录为准。
   const own='third-party/'+decodeURIComponent(new URL(new URL('.',import.meta.url)).pathname.replace(/\/$/,'').split('/').pop());
   const aliases={tavern_helper:'third-party/JS-Slash-Runner',bai_bai_toolkit_container:'third-party/baibai-tools',assets_container:'assets',expressions_container:'expressions',sd_container:'stable-diffusion',tts_container:'tts',qr_container:'quick-reply',translation_container:'translate',caption_container:'caption',summarize_container:'memory',regex_container:'regex',vectors_container:'vectors'};
@@ -80,7 +80,11 @@ export function createExtensionPanel({win,t,make,button,icon,settings,openEditor
   function paintHead(view){if(!mobileHead&&win.innerWidth>700&&doc.documentElement.dataset.claudeLayout!=='mobile')return;mobileHead||=make('div','cwex-mobile-head');mobileHead.replaceChildren();
     const left=view==='list'?action('☰',()=>doc.querySelector('.cw-v4-shell .cw-v4-menu')?.click(),'cwex-mobile-menu'):(()=>{const b=action('',back,'cwex-mobile-back');b.append(icon('chevl'));if(view==='detail')b.append(make('span','cwex-btn-label',t('扩展','Extensions')));return b;})();left.setAttribute('aria-label',view==='list'?t('设置导航','Settings navigation'):t('返回扩展','Back to extensions'));
     mobileHead.append(left,make('h1','cwex-mobile-title',view==='list'?t('扩展','Extensions'):view==='sort'?t('排序和隐藏','Order and visibility'):nativeOpen||active?.label||''));
-    const right=make('div','cwex-mobile-right');if(view==='sort')right.append(action(t('完成','Done'),back));else if(view==='list'&&host){const plus=action('',()=>host.openThirdPartyExtensionMenu(),'cwex-mobile-install');plus.append(icon('plus'));plus.setAttribute('aria-label',t('安装扩展','Install extension'));right.append(plus);}mobileHead.append(right);
+    const right=make('div','cwex-mobile-right');
+    if(view==='sort')right.append(action(t('完成','Done'),back));
+    else if(view==='list'&&host){const plus=action('',()=>host.openThirdPartyExtensionMenu(),'cwex-mobile-install');plus.append(icon('plus'));plus.setAttribute('aria-label',t('安装扩展','Install extension'));right.append(plus);}
+    if(closeSettings){const close=action('',()=>closeSettings(),'cwex-mobile-close');close.append(icon('close'));close.setAttribute('aria-label',t('关闭扩展','Close extensions'));right.append(close);}
+    mobileHead.append(right);
     if(!mobileHead.isConnected)doc.querySelector('.cw-v4-shell .cw-v4-head')?.append(mobileHead);
   }
   function back(){sortDrag?.end();clearDrag();returnRoot?.();returnRoot=null;nativeReturn?.();nativeReturn=null;nativeOpen=false;active=null;sorting=false;show('list');paint();}

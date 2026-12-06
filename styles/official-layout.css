@@ -1,7 +1,7 @@
 /* 层顺序：cw-settings-v2d 排在 spec 前面，!important 时压过 spec / round3 / unified（见 settings-v2d.css 开头）。 */
 @layer cw-settings-visibility,cw-settings-v2d;
-@import url('./settings-unified.css?v=2.0.180');
-@import url('./settings-v2d.css?v=2.0.180');
+@import url('./settings-unified.css?v=2.0.181');
+@import url('./settings-v2d.css?v=2.0.181');
 /* Mobile: keep a fixed element in a message from making the root touch-scrollable. */
 html[data-cw-v4][data-claude-layout="mobile"]{overflow-y:hidden!important}
 /* Keep message fixed elements anchored to the viewport, not a scrollable root. */
@@ -1096,6 +1096,8 @@ html[data-cw-push][data-cw-v4] body :is(#sheld,#top-bar,.clawd-mobile-menu-butto
 html[data-cw-push][data-cw-v4] body #top-settings-holder#top-settings-holder>.drawer>.drawer-content.cw-v4-panel.cw-v4-panel.cw-v4-panel{translate:0px 0px;transition:translate var(--cw-push)!important}
 html[data-cw-push][data-cw-v4] body[data-clawd-menu] :is(#sheld,#top-bar,.clawd-mobile-menu-button,.cw-v4-temporary,.cw-v4-shell),
 html[data-cw-push][data-cw-v4] body[data-clawd-menu] #top-settings-holder#top-settings-holder>.drawer>.drawer-content.cw-v4-panel.cw-v4-panel.cw-v4-panel{translate:var(--cw-rail-w) 0}
+/* Mask a lingering exit only after the selected incoming panel is actually rendered. */
+html[data-cw-push][data-cw-v4] body[data-clawd-menu] #top-settings-holder:has(>.drawer>.drawer-content.cw-v4-panel[data-cw-rail-panel-ready].openDrawer:not(.closedDrawer,.cw-v4-inactive,[hidden]))>.drawer>.drawer-content.cw-v4-panel:not([data-cw-rail-panel-ready]){visibility:hidden!important;pointer-events:none!important}
 html[data-cw-push][data-cw-v4]:not([data-cw-v4-settings]) body #sheld{z-index:4051!important}
 html[data-cw-push][data-cw-v4]:not([data-cw-v4-settings]) body #top-bar{z-index:4052!important}
 html[data-cw-push][data-cw-v4]:not([data-cw-v4-settings]) body .cw-v4-temporary{z-index:4061!important}
@@ -3064,6 +3066,9 @@ html[data-cw-v4] .cw-menu .cw-menu-back{color:var(--v4-muted)!important}
   /* A label/title alone does not make an icon actionable. Keep non-focusable wrapper decoration transparent. */
   html[data-cw-v4] body #send_form #qr--bar :is(#input_helper_toolbar,#custom_buttons_container) :is([onclick],[tabindex]:not([tabindex="-1"])):not([aria-hidden="true"],[role="toolbar"],[role="group"],[role="presentation"],[role="none"]){pointer-events:auto}
   html[data-cw-v4] body #send_form #qr--bar [id^="script_container_"] .qr--button{flex:0 0 auto!important;align-self:center;inline-size:max-content!important;min-inline-size:0!important;max-inline-size:100%!important;box-sizing:border-box;overflow-wrap:anywhere}
+  /* QR Assistant places native JSR groups on its whitelist after mounting them.
+     Wait for its visible marker instead of letting all unclassified rows flash and enlarge this mobile composer. */
+  html[data-cw-v4][data-cw-qr-assistant-active] body.qra-enabled #send_form #qr--bar [id^="script_container_"]:not(.qrq-whitelisted-original){display:none!important}
   html[data-cw-v4][data-cw-qr-auto-shrink] body.qra-enabled #send_form[data-cw-qr-panel] #qr--bar{transition:none!important}
   html[data-cw-v4][data-cw-qr-auto-shrink] body.qra-enabled #send_form[data-cw-qr-panel="closed"] #qr--bar{height:0!important;overflow:hidden!important}
   html[data-cw-v4][data-cw-qr-auto-shrink] body.qra-enabled #send_form[data-cw-qr-panel="open"] #qr--bar{height:auto!important;overflow-x:auto!important;overflow-y:hidden!important;z-index:5!important}

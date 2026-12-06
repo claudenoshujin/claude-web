@@ -1,8 +1,8 @@
-import { halloweenIcons as I, halloweenIconWeight as IW } from './halloween-icons.js?v=2.0.180';
-import { createHalloweenSprites } from './halloween-sprites.js?v=2.0.180';
-import { buildHalloweenRig } from './halloween-rig.js?v=2.0.180';
-import { halloweenCSS, iconRules } from './halloween-style.js?v=2.0.180';
-import { halloweenPileCells } from './halloween-pile.js?v=2.0.180';
+import { halloweenIcons as I, halloweenIconWeight as IW } from './halloween-icons.js?v=2.0.181';
+import { createHalloweenSprites } from './halloween-sprites.js?v=2.0.181';
+import { buildHalloweenRig } from './halloween-rig.js?v=2.0.181';
+import { halloweenCSS, iconRules } from './halloween-style.js?v=2.0.181';
+import { halloweenPileCells } from './halloween-pile.js?v=2.0.181';
 
 export function createHalloweenScene({win,getContext,ambient,getClawdState,prefs}) {
   const doc=win.document,root=doc.documentElement,art=createHalloweenSprites(doc);

@@ -1,16 +1,16 @@
-import { createBackgroundFilters } from './background-filters.js?v=2.0.180';
-import { createTTPanelRuntime } from './official-tt-panel-runtime.js?v=2.0.180';
-import { dropAfter, clearDropLine, showDropLine, guardSortDrag } from './settings-drop-target.js?v=2.0.180';
-import { watchTokens, tokenText } from './token-count.js?v=2.0.180';
-import { createSettingsScale } from './settings-scale.js?v=2.0.180';
-import { createFontWeightControl } from './font-weight.js?v=2.0.180';
-import { preferencesFor } from './preferences.js?v=2.0.180';
-import { officialIcons } from './official-icons.js?v=2.0.180';
-import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.180';
-import { retainRangeCounter } from './official-extension-settings.js?v=2.0.180';
-import { tr } from './official-i18n.js?v=2.0.180';
-import { normalizeSettingsSections } from './settings-sections.js?v=2.0.180';
-import { installDisplayState } from './display-state.js?v=2.0.180';
+import { createBackgroundFilters } from './background-filters.js?v=2.0.181';
+import { createTTPanelRuntime } from './official-tt-panel-runtime.js?v=2.0.181';
+import { dropAfter, clearDropLine, showDropLine, guardSortDrag } from './settings-drop-target.js?v=2.0.181';
+import { watchTokens, tokenText } from './token-count.js?v=2.0.181';
+import { createSettingsScale } from './settings-scale.js?v=2.0.181';
+import { createFontWeightControl } from './font-weight.js?v=2.0.181';
+import { preferencesFor } from './preferences.js?v=2.0.181';
+import { officialIcons } from './official-icons.js?v=2.0.181';
+import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.181';
+import { retainRangeCounter } from './official-extension-settings.js?v=2.0.181';
+import { tr } from './official-i18n.js?v=2.0.181';
+import { normalizeSettingsSections } from './settings-sections.js?v=2.0.181';
+import { installDisplayState } from './display-state.js?v=2.0.181';
 /* Live adaptation of design-v4. Native drawers stay beneath their toggles:
  * ST resolves toggle.parent().find('.drawer-content'), and plugins delegate to
  * their original containers. Never import the preview's snapshots or fake data.
@@ -441,16 +441,21 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     }
   }
   function activate(id) {
-    if (deskClosing) { win.clearTimeout(deskClosing); deskClosing = 0; deskAnim(null); }
-    requestedPanel = id;
-    if (enabled()) ttPanels.set('page', id);
     const p = panels.get(id);
-    if (p && !isOpen(p)) {
+    const toggle = p && !isOpen(p) ? nativeToggle(p) : null;
+    if (!p?.isConnected || p.hidden || (isOpen(p) ? p.style.display === 'none' : !toggle?.isConnected)) return false;
+    if (deskClosing) { win.clearTimeout(deskClosing); deskClosing = 0; deskAnim(null); }
+    if (toggle) {
       // ST waits for its closing animation when another unpinned drawer is
       // open. Close it synchronously first, keeping our shared shell mounted.
       closeOtherPanels(p);
-      nativeToggle(p)?.click();
     }
+    // Closing another drawer can synchronously change requestedPanel in native capture.
+    requestedPanel = id;
+    if (enabled()) ttPanels.set('page', id);
+    toggle?.click();
+    schedule(); // Already-open (e.g. pinned) targets still need the shared shell.
+    return true;
   }
   function buildShell() {
     shell = make('div', 'cw-v4-shell'); shell.id = 'cw-v4-settings'; shell.hidden = true;
@@ -1540,16 +1545,24 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     renderQrControl();
     paintQrHeight();
   }
+  function qrAssistant() {
+    const api = win.quickReplyMenu;
+    return typeof api?.applyWhitelistDOMChanges === 'function' && typeof api?.observeBarMutations === 'function' ? api : null;
+  }
   function syncQrAutoShrink() {
+    const classifier = Boolean(qrAssistant());
+    if (root.hasAttribute('data-cw-qr-assistant-active') !== classifier) root.toggleAttribute('data-cw-qr-assistant-active',classifier);
     const active = !!doc.getElementById('qrq-auto-shrink-style-tag');
     if (root.hasAttribute('data-cw-qr-auto-shrink') === active) return false;
     root.toggleAttribute('data-cw-qr-auto-shrink', active);
     return true;
   }
-  disposers.push(() => root.removeAttribute('data-cw-qr-auto-shrink'));
+  disposers.push(() => { root.removeAttribute('data-cw-qr-auto-shrink'); root.removeAttribute('data-cw-qr-assistant-active'); });
   // The composer shell sees replaced forms; its direct parent sees a replaced shell.
   // Neither observer watches the chat/document or reacts to our own attributes.
   let qrShell = null, qrOuter = null, qrShellObserver = null, qrOuterObserver = null, qrFrame = 0;
+  let qrAssistantForm = null, qrAssistantReplaced = false, qrAssistantDirty = false;
+  const QR_JSR_PENDING = '[id^="script_container_"]:not(.qrq-whitelisted-original,.qrq-hidden-by-plugin,.qrq-mixed-content)';
   function scheduleQrBarSync() {
     if (qrFrame || destroyed) return;
     qrFrame = win.requestAnimationFrame(() => { qrFrame = 0; if (!destroyed) syncQrBar(); });
@@ -1574,6 +1587,12 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
       qrShell = shell;
       if (shell && win.MutationObserver) {
         qrShellObserver = new win.MutationObserver(records => {
+          // QR 6.1.x observes the original form. After replacement, ask its exposed
+          // classifier once per actual new JSR mount (not per style/class change).
+          if (qrAssistantReplaced && qrBar && records.some(r => qrBar.contains(r.target) && [...r.addedNodes].some(n => touches(n, QR_JSR_PENDING)))) {
+            qrAssistantDirty = true;
+            scheduleQrBarSync();
+          }
           if (records.some(r => (!qrRo && qrBar?.contains(r.target)) ||
             // A host can replace only the toolbar's contents, leaving the same parent.
             // Reattaching our button won't match: it already belongs to that parent.
@@ -1598,7 +1617,20 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     watchMobileQrComposer(sheld, outer);
     const form = phone ? sheld?.querySelector('#send_form') : null;
     const q = phone ? form?.querySelector('#qr--bar') ?? null : doc.getElementById('qr--bar');
-    if (q !== qrBar) { if (qrBar) qrRo?.unobserve(qrBar); qrBar = q; if (q) qrRo?.observe(q); }
+    const changedBar = q !== qrBar;
+    if (changedBar) { if (qrBar) qrRo?.unobserve(qrBar); qrBar = q; if (q) qrRo?.observe(q); }
+    const assistant = phone && narrowQr() && enabled() ? qrAssistant() : null;
+    if (assistant && form && qrAssistantForm !== form) {
+      if (qrAssistantForm) qrAssistantReplaced = qrAssistantDirty = true;
+      qrAssistantForm = form;
+    }
+    if (assistant && qrAssistantReplaced && q && (qrAssistantDirty || changedBar) && doc.body?.classList.contains('qra-enabled')) {
+      qrAssistantDirty = false;
+      if (q.querySelector(QR_JSR_PENDING)) {
+        try { assistant.applyWhitelistDOMChanges(); }
+        catch (error) { console.warn('[Claude Web] QR Assistant could not classify the replacement composer.', error); }
+      }
+    }
     const active = narrowQr() && enabled() && root.hasAttribute('data-cw-qr-auto-shrink') && doc.body?.classList.contains('qra-enabled');
     syncQrControl(form, active);
     paintQrHeight();

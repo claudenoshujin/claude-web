@@ -82,7 +82,9 @@ html[data-cw-v4]:not(#cwe0):not(#cwe1):not(#cwe2):not(#cwe3):not(#cwe4):not(#cwe
  html[data-cw-v4] .cwex-mobile-head button{height:40px;min-width:40px;border:0!important;background:transparent!important;color:inherit!important;padding:0 8px!important;border-radius:10px;font:400 15px var(--cw-v4-font)!important}
  html[data-cw-v4] .cwex-mobile-head .cwex-mobile-menu, html[data-cw-v4] .cwex-mobile-head .cwex-mobile-sort, html[data-cw-v4] .cwex-mobile-head .cwex-mobile-install{font-size:24px!important}
  html[data-cw-v4] .cwex-mobile-title{position:absolute;left:90px;right:90px;pointer-events:none;margin:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 17px/1.4 var(--cw-v4-font)!important}
- html[data-cw-v4] .cwex-mobile-right{display:flex;margin-left:auto}
+ html[data-cw-v4] .cwex-mobile-right{display:flex;align-items:center;margin-left:auto}
+html[data-cw-v4] .cwex-mobile-head .cwex-mobile-close{display:grid!important;place-items:center;padding:0!important}
+html[data-cw-v4] .cwex-mobile-head .cwex-mobile-close svg{width:20px;height:20px}
  html[data-cw-v4]:not(#cwe0):not(#cwe1):not(#cwe2):not(#cwe3):not(#cwe4):not(#cwe5):not(#cwe6):not(#cwe7) body #top-settings-holder #rm_extensions_block .cw-ext-panel .cwex-sort-option{display:flex!important}
 }
 @media(max-width:700px){html[data-cw-v4] .cw-v4-shell[data-panel=rm_extensions_block] .cwex-mobile-head{inset:0 0 auto!important;height:58px!important;max-height:58px!important;box-sizing:border-box}}

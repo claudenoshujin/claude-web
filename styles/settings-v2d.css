@@ -1398,3 +1398,8 @@ html[data-cw-settings-unified] #rm_api_block.cw2-api .cw2-prof-note {padding:8px
 html[data-cw-settings-unified] #rm_api_block.cw2-api .cw2-src.cw-v4-section>.cw-v4-card>.cw2-tgtype {grid-column:1/-1!important;border-left:0!important;border-top:1px solid var(--cwus-soft)!important}
 html[data-cw-settings-unified] #rm_api_block.cw2-api .cw2-src.cw-v4-section>.cw-v4-card.cw2-tg>.cw2-main {grid-column:1/-1!important}
 }}
+
+/* Import the native World Info file from the top of an open book as well as from Home. */
+html[data-cw-settings-unified] #WorldInfo .cww-book-import-tools{display:flex;justify-content:flex-end;margin:0 0 8px}
+html[data-cw-settings-unified] #WorldInfo .cww-book-import{display:inline-flex;align-items:center;gap:6px;min-height:36px}
+html[data-cw-settings-unified] #WorldInfo .cww-book-import svg{width:16px;height:16px;flex:none}
