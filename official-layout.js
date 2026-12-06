@@ -1216,12 +1216,18 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
   }
   /* 2.0.248 电脑聊天页：快捷回复那排（#qr--bar，预设 / 插件加的按钮）照 Claude 放到输入框正上方（CSS ㉘，绝对定位、可以换行）。
      它不占位置了，所以量它的实际高度写到 #form_sheld 的 --cw-qr-h，输入区整体往上让出这么高，按钮多到几排也不会盖住聊天。 */
-  let qrBar = null;
+  let qrBar = null, qrPaddingHost = null;
   const qrRo = win.ResizeObserver ? new win.ResizeObserver(() => paintQrHeight()) : null; if (qrRo) observers.push(qrRo);
-  disposers.push(() => doc.getElementById('form_sheld')?.style.removeProperty('--cw-qr-h'));
+  disposers.push(() => qrPaddingHost?.style.removeProperty('--cw-qr-h'));
   function paintQrHeight() {
-    const sheld = doc.getElementById('form_sheld'); if (!sheld) return;
-    const h = qrBar?.isConnected ? Math.ceil(qrBar.getBoundingClientRect().height) : 0;
+    const sheld = doc.getElementById('form_sheld');
+    if (sheld !== qrPaddingHost) {
+      qrPaddingHost?.style.removeProperty('--cw-qr-h');
+      qrPaddingHost = sheld;
+    }
+    if (!sheld) return;
+    const closed = qrControlForm && (qrControlForm.dataset.cwQrPanel === 'closed' || qrKeyboardCompact());
+    const h = !closed && qrBar?.isConnected ? Math.ceil(qrBar.getBoundingClientRect().height) : 0;
     const v = h > 0 ? (h + 8) + 'px' : '0px';
     if (sheld.style.getPropertyValue('--cw-qr-h') !== v) sheld.style.setProperty('--cw-qr-h', v);
   }
@@ -1464,16 +1470,137 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
   let chatWidthTimer=0;
   function deferChatWidth(){win.clearTimeout(chatWidthTimer);chatWidthTimer=win.setTimeout(()=>{chatWidthTimer=0;syncChatWidth();},0);}
   disposers.push(()=>win.clearTimeout(chatWidthTimer));
-  // Formal 2.0.148: respect QR Assistant auto-shrink (it marks itself with a style tag).
-  function syncQrAutoShrink() {
-    const active=!!doc.getElementById('qrq-auto-shrink-style-tag');
-    if(root.hasAttribute('data-cw-qr-auto-shrink')!==active)root.toggleAttribute('data-cw-qr-auto-shrink',active);
+  // The QR Assistant rocket opens its menu. A separate mobile control expands only the inline bar.
+  const narrowQr = () => win.innerWidth <= 700;
+  const qrShortViewport = () => win.matchMedia("(max-width:700px) and (max-height:500px)").matches;
+  const qrKeyboardCompact = () => qrShortViewport() && root.hasAttribute('data-cw-v4-landscape') && root.hasAttribute('data-cw-v4-kb');
+  let qrControlForm = null, qrToggle = null, qrInertBar = null, qrChoice = null, qrOpen = false;
+  function releaseQrInert() {
+    qrInertBar?.removeAttribute('inert');
+    qrInertBar?.removeAttribute('data-cw-qr-inert');
+    qrInertBar = null;
   }
-  disposers.push(()=>root.removeAttribute('data-cw-qr-auto-shrink'));
+  function renderQrControl() {
+    if (!qrControlForm || !qrToggle) return;
+    // The compact keyboard layout hides the toggle; suspend, but do not overwrite, the user choice.
+    const expanded = qrOpen && !qrKeyboardCompact();
+    const mode = expanded ? 'open' : 'closed';
+    if (qrControlForm.dataset.cwQrPanel !== mode) qrControlForm.dataset.cwQrPanel = mode;
+    if (qrToggle.getAttribute('aria-expanded') !== String(expanded)) qrToggle.setAttribute('aria-expanded', String(expanded));
+    const title = expanded ? t('收起快捷栏','Collapse quick-access bar') : t('展开快捷栏','Expand quick-access bar');
+    if (qrToggle.title !== title) qrToggle.title = title;
+    if (qrInertBar && qrInertBar !== qrBar) releaseQrInert();
+    if (qrBar?.hasAttribute('data-cw-qr-inert')) qrInertBar = qrBar;
+    if (expanded) releaseQrInert();
+    else if (qrBar && !qrBar.hasAttribute('inert')) {
+      qrBar.setAttribute('inert','');
+      qrBar.setAttribute('data-cw-qr-inert','');
+      qrInertBar = qrBar;
+    }
+  }
+  function clearQrControl() {
+    qrControlForm?.removeAttribute('data-cw-qr-panel');
+    qrControlForm?.removeEventListener('pointerdown',openQrFromInput);
+    qrControlForm = null;
+    qrToggle?.remove();
+    releaseQrInert();
+  }
+  function syncQrControl(form, active) {
+    const host = active && form?.querySelector('#leftSendForm');
+    if (!host || !qrBar) { clearQrControl(); if (qrBar?.hasAttribute('data-cw-qr-inert')) { qrInertBar = qrBar; releaseQrInert(); } return; }
+    if (qrControlForm !== form) {
+      clearQrControl();
+      qrControlForm = form;
+      qrControlForm.addEventListener('pointerdown',openQrFromInput);
+    }
+    if (!qrToggle) {
+      qrToggle = button('QR', () => {
+        if (qrKeyboardCompact()) return;
+        qrChoice = !qrOpen;
+        qrOpen = qrChoice;
+        renderQrControl();
+        paintQrHeight();
+      }, 'cw-v4-mobile-qr-toggle');
+      qrToggle.append(icon('chevl'));
+      qrToggle.setAttribute('aria-label', t('快捷栏','Quick-access bar'));
+      qrToggle.setAttribute('aria-controls', 'qr--bar');
+    }
+    if (qrToggle.parentElement !== host) {
+      host.querySelector(':scope > .cw-v4-mobile-qr-toggle')?.remove();
+      host.append(qrToggle);
+    }
+    renderQrControl();
+  }
+  function openQrFromInput(event) {
+    // A real tap on the input can still expand; automatic focus during chat switching must not.
+    if (!event.isTrusted || qrChoice !== null || event.target.id !== 'send_textarea') return;
+    // A short landscape tap is for the keyboard, not an implicit request to open the QR bar.
+    if (qrShortViewport() && root.hasAttribute('data-cw-v4-landscape')) return;
+    qrOpen = true;
+    renderQrControl();
+    paintQrHeight();
+  }
+  function syncQrAutoShrink() {
+    const active = !!doc.getElementById('qrq-auto-shrink-style-tag');
+    if (root.hasAttribute('data-cw-qr-auto-shrink') === active) return false;
+    root.toggleAttribute('data-cw-qr-auto-shrink', active);
+    return true;
+  }
+  disposers.push(() => root.removeAttribute('data-cw-qr-auto-shrink'));
+  // The composer shell sees replaced forms; its direct parent sees a replaced shell.
+  // Neither observer watches the chat/document or reacts to our own attributes.
+  let qrShell = null, qrOuter = null, qrShellObserver = null, qrOuterObserver = null, qrFrame = 0;
+  function scheduleQrBarSync() {
+    if (qrFrame || destroyed) return;
+    qrFrame = win.requestAnimationFrame(() => { qrFrame = 0; if (!destroyed) syncQrBar(); });
+  }
+  function watchMobileQrComposer(shell, outer) {
+    const selector = '#send_form,#qr--bar,#leftSendForm';
+    const touches = (node, pattern) => node.nodeType === 1 && (node.matches(pattern) || node.querySelector(pattern));
+    if (qrOuter !== outer) {
+      qrOuterObserver?.disconnect();
+      qrOuterObserver = null;
+      qrOuter = outer;
+      if (outer && win.MutationObserver) {
+        qrOuterObserver = new win.MutationObserver(records => {
+          if (records.some(r => [...r.addedNodes, ...r.removedNodes].some(n => touches(n, '#form_sheld')))) scheduleQrBarSync();
+        });
+        qrOuterObserver.observe(outer, { childList:true });
+      }
+    }
+    if (qrShell !== shell) {
+      qrShellObserver?.disconnect();
+      qrShellObserver = null;
+      qrShell = shell;
+      if (shell && win.MutationObserver) {
+        qrShellObserver = new win.MutationObserver(records => {
+          if (records.some(r => (!qrRo && qrBar?.contains(r.target)) ||
+            // A host can replace only the toolbar's contents, leaving the same parent.
+            // Reattaching our button won't match: it already belongs to that parent.
+            (qrControlForm && qrToggle && r.target.id === 'leftSendForm' && qrControlForm.contains(r.target) && qrToggle.parentElement !== r.target) ||
+            [...r.addedNodes, ...r.removedNodes].some(n => touches(n, selector)))) scheduleQrBarSync();
+        });
+        qrShellObserver.observe(shell, { childList:true, subtree:true });
+      }
+    }
+  }
+  disposers.push(() => {
+    qrShellObserver?.disconnect();
+    qrOuterObserver?.disconnect();
+    if (qrFrame) win.cancelAnimationFrame(qrFrame);
+    clearQrControl();
+  });
   function syncQrBar() {
     syncQrAutoShrink();
-    const q = doc.getElementById('qr--bar');
+    const phone = mobile();
+    const sheld = phone ? doc.getElementById('form_sheld') : null;
+    const outer = phone ? sheld?.parentElement ?? doc.getElementById('sheld') : null;
+    watchMobileQrComposer(sheld, outer);
+    const form = phone ? sheld?.querySelector('#send_form') : null;
+    const q = phone ? form?.querySelector('#qr--bar') ?? null : doc.getElementById('qr--bar');
     if (q !== qrBar) { if (qrBar) qrRo?.unobserve(qrBar); qrBar = q; if (q) qrRo?.observe(q); }
+    const active = narrowQr() && enabled() && root.hasAttribute('data-cw-qr-auto-shrink') && doc.body?.classList.contains('qra-enabled');
+    syncQrControl(form, active);
     paintQrHeight();
   }
   function sync() {
@@ -1561,7 +1688,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     };
     keepStyleAfterTheme();
     observe(doc.head,keepStyleAfterTheme,{childList:true});
-    observe(doc.head,syncQrAutoShrink,{childList:true});
+    observe(doc.head,()=>{ if (syncQrAutoShrink()) scheduleQrBarSync(); },{childList:true});
     // Formal 2.0.148: notice third-party drawers being added or opened (structure only, not their content).
     const drawerHolder=doc.getElementById('top-settings-holder');
     if(drawerHolder){

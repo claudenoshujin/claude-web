@@ -1029,6 +1029,9 @@ html[data-cw-v4] body.no-modelIcons #chat .mes .ch_name .cw-v4-model{display:non
   html[data-cw-v4][data-cw-v4-landscape][data-cw-v4-kb] body #form_sheld #send_form#send_form,html[data-cw-v4][data-cw-v4-landscape][data-cw-v4-kb] body #form_sheld #send_form #nonQRFormItems#nonQRFormItems{grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto!important;row-gap:0!important;column-gap:8px!important;align-items:center!important;min-height:0!important;height:auto!important}
   html[data-cw-v4][data-cw-v4-landscape][data-cw-v4-kb] body #form_sheld #send_form #send_textarea#send_textarea{grid-area:1/1/2/2!important;min-height:38px!important;max-height:38px!important;height:38px!important;padding-top:8px!important;padding-bottom:6px!important;overflow-y:auto!important}
   html[data-cw-v4][data-cw-v4-landscape][data-cw-v4-kb] body #form_sheld #send_form #nonQRFormItems #leftSendForm{display:none!important}
+  /* Compact landscape hides the QR trigger as well. Fold immediately, before the observer updates the saved panel state. */
+  html[data-cw-v4][data-cw-v4-landscape][data-cw-v4-kb][data-cw-qr-auto-shrink] body.qra-enabled #send_form[data-cw-qr-panel] #qr--bar{height:0!important;overflow:hidden!important}
+  html[data-cw-v4][data-cw-v4-landscape][data-cw-v4-kb] body #form_sheld #send_form #leftSendForm > .cw-v4-mobile-qr-toggle{display:none!important}
   html[data-cw-v4][data-cw-v4-landscape][data-cw-v4-kb] body #form_sheld #send_form #nonQRFormItems #rightSendForm#rightSendForm{grid-area:1/2/2/3!important;align-self:center!important}
   html[data-cw-v4][data-cw-v4-landscape][data-cw-v4-kb] body #form_sheld .clawd-composer-clawd{visibility:hidden!important}
 }
@@ -3056,8 +3059,19 @@ html[data-cw-v4] .cw-menu .cw-menu-back{color:var(--v4-muted)!important}
      却没让位置，叠在聊天底部；整条又接点击，空白处也挡。和电脑（㉘）一样：输入区按 official-layout.js 量的 --cw-qr-h 往上让，
      栏本身不接点击，只有按钮接。7px 是 day/night-mobile.css 原来给 #form_sheld 的上内边距。 */
   html[data-cw-v4] body:not(.clawd-welcome) #form_sheld#form_sheld{padding-top:calc(7px + var(--cw-qr-h,0px))!important}
-  html[data-cw-v4] body #send_form>#qr--bar{pointer-events:none!important}
-  html[data-cw-v4] body #send_form>#qr--bar :is(.qr--button,#qr--popoutTrigger,.menu_button,.interactable,button,a[href],input,select,[role="button"]){pointer-events:auto}
+  html[data-cw-v4] body #send_form #qr--bar{pointer-events:none!important}
+  html[data-cw-v4] body #send_form #qr--bar :is(.qr--button,#qr--popoutTrigger,.menu_button,.interactable,button,a[href],input,select,[role="button"]){pointer-events:auto}
+  /* A label/title alone does not make an icon actionable. Keep non-focusable wrapper decoration transparent. */
+  html[data-cw-v4] body #send_form #qr--bar :is(#input_helper_toolbar,#custom_buttons_container) :is([onclick],[tabindex]:not([tabindex="-1"])):not([aria-hidden="true"],[role="toolbar"],[role="group"],[role="presentation"],[role="none"]){pointer-events:auto}
+  html[data-cw-v4] body #send_form #qr--bar [id^="script_container_"] .qr--button{flex:0 0 auto!important;align-self:center;inline-size:max-content!important;min-inline-size:0!important;max-inline-size:100%!important;box-sizing:border-box;overflow-wrap:anywhere}
+  html[data-cw-v4][data-cw-qr-auto-shrink] body.qra-enabled #send_form[data-cw-qr-panel] #qr--bar{transition:none!important}
+  html[data-cw-v4][data-cw-qr-auto-shrink] body.qra-enabled #send_form[data-cw-qr-panel="closed"] #qr--bar{height:0!important;overflow:hidden!important}
+  html[data-cw-v4][data-cw-qr-auto-shrink] body.qra-enabled #send_form[data-cw-qr-panel="open"] #qr--bar{height:auto!important;overflow-x:auto!important;overflow-y:hidden!important;z-index:5!important}
+  html[data-cw-v4] body #send_form #leftSendForm > .cw-v4-mobile-qr-toggle{display:inline-flex!important;align-items:center;justify-content:center;gap:2px;flex:0 0 40px!important;min-inline-size:40px;min-block-size:36px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--v4-muted,inherit);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+  html[data-cw-v4] body #send_form #leftSendForm > .cw-v4-mobile-qr-toggle:is(:focus-visible,[aria-expanded="true"]){background:var(--v4-hover,#8882);color:var(--v4-text,inherit)}
+  html[data-cw-v4] body #send_form .cw-v4-mobile-qr-toggle .cw-v4-icon{display:inline-flex;width:9px;height:9px;transform:rotate(90deg)}
+  html[data-cw-v4] body #send_form .cw-v4-mobile-qr-toggle .cw-v4-icon svg{width:100%;height:100%}
+  html[data-cw-v4] body #send_form .cw-v4-mobile-qr-toggle[aria-expanded="true"] .cw-v4-icon{transform:rotate(-90deg)}
 }
 
 /* ---------- 2.0.270 Lulu 反馈 ---------- */
