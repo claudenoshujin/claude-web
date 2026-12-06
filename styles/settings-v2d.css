@@ -1028,7 +1028,7 @@ html[data-cw-settings-unified] .cw2-char-sticky {
   position:sticky; top:0; z-index:5; background:var(--cwus-canvas);
   padding-bottom:8px;
 }
-html[data-cw-settings-unified] .cw2-char-bar>.cwr-search-box {width:min(300px,35%)!important; flex:0 1 300px!important}
+html[data-cw-settings-unified] .cw2-char-bar>.cwr-search-box {width:min(300px,35%)!important; flex:0 1 300px!important; margin-bottom:0!important}
 html[data-cw-settings-unified] .cw2-char-bar>#rm_button_create {
   background:var(--cwus-ink)!important; color:var(--cwus-canvas)!important;
 }
