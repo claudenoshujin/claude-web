@@ -11,6 +11,8 @@ export function installStreamFollow({ win, doc, getContext, enabled }) {
   let following = false;
   let gesture = null;
   let touchTarget = null;
+  let restoredChat = null;
+  const restoredFrames = new Map();
   let visibleHeight = 0;
   const visibleProperty = "--cl-mobile-chat-viewport-height";
   const counts = { renderedBatches: 0, nativeRequests: 0, pauses: 0, resumes: 0, decorations: 0, gestureStarts: 0, upwardMoves: 0, detachedMoves: 0 };
@@ -30,6 +32,126 @@ export function installStreamFollow({ win, doc, getContext, enabled }) {
       nativeBottom({ waitForFrame: false });
     }
   };
+  // A restore belongs to the messages present when CHAT_CHANGED fired. A
+  // placeholder iframe may expand in several stages, even after a long wait.
+  // Observe its actual size for that chat's lifetime, without timers or polling.
+  const restoreObserver = win.ResizeObserver && new win.ResizeObserver(entries => {
+    if (!restoredChat || !entries.some(e => restoredFrames.has(e.target) && chat.contains(e.target))) return;
+    if (!isEnabled() || likelyUnseenScroll()) { stopRestoring(); return; }
+    if (restoredChat.pinned && !atBottom()) chat.scrollTop = chat.scrollHeight;
+    readRestoredPosition();
+  });
+  function forgetRestoredFrame(frame) {
+    const off = restoredFrames.get(frame);
+    if (!off) return;
+    restoredFrames.delete(frame);
+    restoreObserver.unobserve(frame);
+    off();
+  }
+  function stopRestoring() {
+    restoredChat = null;
+    for (const frame of restoredFrames.keys()) forgetRestoredFrame(frame);
+    restoreObserver?.disconnect();
+  }
+  function readRestoredPosition() {
+    if (!atBottom()) return;
+    restoredChat.pinned = true;
+    restoredChat.anchor = chat.scrollTop;
+    // Sample the first visible content, where the browser normally anchors.
+    // Its layout position is independent of scrollTop. If an earlier card
+    // shrinks, the browser can move scrollTop up to keep this content still.
+    const rect = chat.getBoundingClientRect();
+    const x = Math.max(0, Math.min(win.innerWidth - 1, rect.left + rect.width / 2));
+    const top = Math.max(0, rect.top + chat.clientTop);
+    const bottom = Math.min(win.innerHeight, rect.bottom);
+    const nodes = new Set();
+    for (const y of [top + 2, top + 24]) {
+      if (y >= bottom) continue;
+      const hit = doc.elementsFromPoint(x, y).find(el => el.closest('#chat > .mes'));
+      if (hit) nodes.add(hit);
+    }
+    restoredChat.refs = Array.from(nodes, node => ({
+      node, offset: node.getBoundingClientRect().top - rect.top + chat.scrollTop,
+    }));
+  }
+  function likelyUnseenScroll() {
+    if (!restoredChat.pinned) return false;
+    const top = chat.scrollTop;
+    // Growth increases the bottom gap without reducing scrollTop. Shrink or
+    // viewport growth can clamp scrollTop; that alone isn't reader input.
+    let expected = Math.min(restoredChat.anchor, Math.max(0, chat.scrollHeight - chat.clientHeight));
+    if (expected - top < 32) return false;
+    if (restoredChat.refs.length) {
+      const origin = chat.getBoundingClientRect().top;
+      for (const { node, offset } of restoredChat.refs) {
+        if (!chat.contains(node) || !node.getClientRects().length) continue;
+        const shift = node.getBoundingClientRect().top - origin + top - offset;
+        // Only account for movement of the visible layout itself, not
+        // movement of the scrollbar or an increase in the bottom gap.
+        if (shift < 0) expected = Math.min(expected, Math.max(0, restoredChat.anchor + shift));
+      }
+    }
+    // Browser-only fallback for opaque frames, scrollbars and accessibility.
+    // A small move without input can also be scroll anchoring, so tolerate it.
+    return expected - top >= 32;
+  }
+  const upwardKey = event => {
+    if (!event.isTrusted || event.defaultPrevented || event.isComposing || event.altKey
+      || event.metaKey || event.ctrlKey || event.target?.isContentEditable) return false;
+    const closest = selector => event.target?.closest?.(selector);
+    if (closest('input,textarea,select,[role="textbox"],[role="slider"],[role="spinbutton"],[role="combobox"],[role="listbox"],[role="menu"],[role="tablist"],[role="tree"],[role="grid"]')) return false;
+    // An ordinary button consumes Space, not the scroll navigation keys.
+    if (event.key === ' ') return event.shiftKey && !closest('button,[role="button"],summary');
+    return ['ArrowUp', 'PageUp', 'Home'].includes(event.key);
+  };
+  function watchRestoredFrame(frame) {
+    if (restoredFrames.has(frame) || !chat.contains(frame)
+      || !restoredChat.owners.has(frame.closest('.mes'))) return;
+    // Events inside embedded cards don't bubble to #chat. Listen only to
+    // directional input in accessible documents; don't inspect card contents.
+    let frameDoc = null, touch = null;
+    const opts = { capture: true, passive: true };
+    const onStart = e => {
+      const p = e.touches[0];
+      touch = e.isTrusted && e.touches.length === 1 && p ? [p.identifier, p.clientX, p.clientY] : null;
+    };
+    const onMove = e => {
+      if (!e.isTrusted || !touch || e.touches.length !== 1) return;
+      const p = e.touches[0], dy = p.clientY - touch[2];
+      if (p.identifier === touch[0] && dy > 6 && dy > Math.abs(p.clientX - touch[1])) stopRestoring();
+    };
+    const onEnd = () => { touch = null; };
+    const onWheel = e => {
+      if (e.isTrusted && !e.ctrlKey && e.deltaY < 0 && -e.deltaY > Math.abs(e.deltaX)) stopRestoring();
+    };
+    const onKey = e => { if (upwardKey(e)) stopRestoring(); };
+    const handlers = [['touchstart', onStart], ['touchmove', onMove], ['touchend', onEnd],
+      ['touchcancel', onEnd], ['wheel', onWheel]];
+    const detach = () => {
+      for (const [type, fn] of handlers) frameDoc?.removeEventListener(type, fn, true);
+      frameDoc?.removeEventListener('keydown', onKey);
+      frameDoc = null; touch = null;
+    };
+    const attach = () => {
+      detach();
+      try { frameDoc = frame.contentDocument; } catch { /* opaque frame */ }
+      for (const [type, fn] of handlers) frameDoc?.addEventListener(type, fn, opts);
+      frameDoc?.addEventListener('keydown', onKey);
+    };
+    frame.addEventListener('load', attach);
+    restoredFrames.set(frame, () => { frame.removeEventListener('load', attach); detach(); });
+    attach();
+    restoreObserver.observe(frame, { box: 'border-box' });
+  }
+  function startRestoring() {
+    stopRestoring();
+    if (!restoreObserver || !isEnabled()) return;
+    const owners = chat.querySelectorAll(':scope > .mes');
+    if (!owners.length) return;
+    restoredChat = { pinned: false, owners: new WeakSet(owners) };
+    readRestoredPosition();
+    chat.querySelectorAll('.mes iframe').forEach(watchRestoredFrame);
+  }
   const updateVisibleRegion = () => {
     const root = doc.documentElement;
     if (!enabled()) { root.style.removeProperty(visibleProperty); visibleHeight = 0; return; }
@@ -54,6 +176,7 @@ export function installStreamFollow({ win, doc, getContext, enabled }) {
   };
   subscribe('GENERATION_STARTED', 'generation_started', (...args) => {
     if (args[2] === true || args[0] === 'quiet') return;
+    stopRestoring();
     active = true;
     gesture = null;
     // Native streaming starts a new follow session and scrolls its initial
@@ -64,7 +187,10 @@ export function installStreamFollow({ win, doc, getContext, enabled }) {
     ['GENERATION_STOPPED','generation_stopped'], ['GENERATION_FAILED','generation_failed']]) {
     subscribe(key, fallback, () => { active = false; });
   }
-  subscribe('CHAT_CHANGED', 'chat_id_changed', () => { active = false; following = false; gesture = null; });
+  subscribe('CHAT_CHANGED', 'chat_id_changed', () => {
+    active = false; following = false; gesture = null;
+    startRestoring();
+  });
 
   const point = event => {
     const p = event.touches?.[0] || event;
@@ -109,7 +235,7 @@ export function installStreamFollow({ win, doc, getContext, enabled }) {
     gesture.direction = dy > 0 ? 'away' : 'toward-bottom';
     // A downward finger drag moves the conversation upward. A layout scroll
     // has no preceding gesture and cannot cancel the intent to follow.
-    if (dy > 0) { counts.upwardMoves += 1; pause(); }
+    if (dy > 0) { counts.upwardMoves += 1; pause(); stopRestoring(); }
   };
   const listen = (type, fn) => {
     chat.addEventListener(type, fn, { passive: true });
@@ -121,9 +247,13 @@ export function installStreamFollow({ win, doc, getContext, enabled }) {
   listen('wheel', event => {
     if (!event.isTrusted || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
     gesture = { moved: true, direction: event.deltaY < 0 ? 'away' : 'toward-bottom' };
-    if (event.deltaY < 0) pause();
+    if (event.deltaY < 0) { pause(); stopRestoring(); }
   });
   listen('scroll', () => {
+    if (restoredChat) {
+      if (!isEnabled() || likelyUnseenScroll()) stopRestoring();
+      else if (atBottom()) readRestoredPosition();
+    }
     if (gesture?.direction === 'toward-bottom' && isEnabled() && !following && atBottom()) {
       following = true;
       counts.resumes += 1;
@@ -139,11 +269,23 @@ export function installStreamFollow({ win, doc, getContext, enabled }) {
   });
   listen('keydown', event => {
     if (!event.isTrusted || event.target.closest('input,textarea,[contenteditable="true"]')) return;
-    if (['ArrowUp','PageUp','Home'].includes(event.key)) { gesture = { moved: true, direction: 'away' }; pause(); }
+    if (upwardKey(event)) { gesture = { moved: true, direction: 'away' }; pause(); stopRestoring(); }
     if (['ArrowDown','PageDown','End'].includes(event.key)) gesture = { moved: true, direction: 'toward-bottom' };
   });
 
   const observer = new win.MutationObserver(records => {
+    if (restoredChat) {
+      if (records.some(r => r.removedNodes.length)) {
+        for (const frame of restoredFrames.keys()) if (!chat.contains(frame)) forgetRestoredFrame(frame);
+      }
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType !== 1) continue;
+          if (node.tagName === 'IFRAME') watchRestoredFrame(node);
+          else node.querySelectorAll('iframe').forEach(watchRestoredFrame);
+        }
+      }
+    }
     if (!active || !following || !isEnabled()) return;
     const message = chat.querySelector(':scope > .mes.last_mes[is_user="false"]');
     if (!message) return;
@@ -176,6 +318,7 @@ export function installStreamFollow({ win, doc, getContext, enabled }) {
       destroyed = true;
       endTouch();
       observer.disconnect();
+      stopRestoring();
       win.removeEventListener('resize', updateVisibleRegion);
       win.visualViewport?.removeEventListener('resize', updateVisibleRegion);
       doc.documentElement.style.removeProperty(visibleProperty);

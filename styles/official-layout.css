@@ -1,7 +1,7 @@
 /* 层顺序：cw-settings-v2d 排在 spec 前面，!important 时压过 spec / round3 / unified（见 settings-v2d.css 开头）。 */
 @layer cw-settings-visibility,cw-settings-v2d;
-@import url('./settings-unified.css?v=2.0.181');
-@import url('./settings-v2d.css?v=2.0.181');
+@import url('./settings-unified.css?v=2.0.182');
+@import url('./settings-v2d.css?v=2.0.182');
 /* Mobile: keep a fixed element in a message from making the root touch-scrollable. */
 html[data-cw-v4][data-claude-layout="mobile"]{overflow-y:hidden!important}
 /* Keep message fixed elements anchored to the viewport, not a scrollable root. */
@@ -3066,9 +3066,10 @@ html[data-cw-v4] .cw-menu .cw-menu-back{color:var(--v4-muted)!important}
   /* A label/title alone does not make an icon actionable. Keep non-focusable wrapper decoration transparent. */
   html[data-cw-v4] body #send_form #qr--bar :is(#input_helper_toolbar,#custom_buttons_container) :is([onclick],[tabindex]:not([tabindex="-1"])):not([aria-hidden="true"],[role="toolbar"],[role="group"],[role="presentation"],[role="none"]){pointer-events:auto}
   html[data-cw-v4] body #send_form #qr--bar [id^="script_container_"] .qr--button{flex:0 0 auto!important;align-self:center;inline-size:max-content!important;min-inline-size:0!important;max-inline-size:100%!important;box-sizing:border-box;overflow-wrap:anywhere}
-  /* QR Assistant places native JSR groups on its whitelist after mounting them.
-     Wait for its visible marker instead of letting all unclassified rows flash and enlarge this mobile composer. */
-  html[data-cw-v4][data-cw-qr-assistant-active] body.qra-enabled #send_form #qr--bar [id^="script_container_"]:not(.qrq-whitelisted-original){display:none!important}
+  /* QR Assistant classifies newly mounted sets after a debounce. Keep pending rows
+     out of layout, including native sets inside SillyTavern's combined wrapper. */
+  html[data-cw-v4][data-cw-qr-assistant-active] body.qra-enabled #send_form #qr--bar [id^="script_container_"]:not(.qrq-whitelisted-original),
+  html[data-cw-v4][data-cw-qr-assistant-active] body.qra-enabled #send_form #qr--bar .qr--buttons:has(>.qr--button>.qr--button-label):not(.qrq-whitelisted-original,.qrq-mixed-content,.qrq-wrapper-visible){display:none!important}
   html[data-cw-v4][data-cw-qr-auto-shrink] body.qra-enabled #send_form[data-cw-qr-panel] #qr--bar{transition:none!important}
   html[data-cw-v4][data-cw-qr-auto-shrink] body.qra-enabled #send_form[data-cw-qr-panel="closed"] #qr--bar{height:0!important;overflow:hidden!important}
   html[data-cw-v4][data-cw-qr-auto-shrink] body.qra-enabled #send_form[data-cw-qr-panel="open"] #qr--bar{height:auto!important;overflow-x:auto!important;overflow-y:hidden!important;z-index:5!important}
@@ -3807,10 +3808,10 @@ html[data-cw-v4][data-claude-layout="pc"]:not([data-cw-v4-settings]) body>#st-ch
 /* A generated scroll-flow footer has the same position without an unknown ChatSurface child. */
 html[data-cw-v4][data-claude-layout="mobile"] body:not(.clawd-welcome) #chat[data-cw-disclaimer]::after{content:attr(data-cw-disclaimer);display:block;flex-shrink:0;font-size:14px;color:var(--cw-v4-muted);padding:14px 0;text-align:left;margin-left:var(--cw-disclaimer-inset,0px)}
 
-/* Third-party mobile dialogs use the holder's bottom as their top bar bound.
-   Fixed drawers retain their own bounds when navigation is closed. */
+/* Keep the rail at full height until the page has slid back over it.
+   Once covered, third-party dialogs can use its bottom as their top bar bound. */
 @media(max-width:700px){
-  html[data-cw-v4][data-claude-layout="mobile"] body:not([data-clawd-menu]) #top-settings-holder#top-settings-holder{height:54px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;overflow:visible!important}
+  html[data-cw-v4][data-claude-layout="mobile"]:not([data-cw-push]) body:not([data-clawd-menu]) #top-settings-holder#top-settings-holder{height:54px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;overflow:visible!important}
 }
 
 /* SillyTavern's native chat_display choices, shared with the formal line. */

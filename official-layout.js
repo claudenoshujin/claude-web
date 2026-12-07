@@ -1,16 +1,16 @@
-import { createBackgroundFilters } from './background-filters.js?v=2.0.181';
-import { createTTPanelRuntime } from './official-tt-panel-runtime.js?v=2.0.181';
-import { dropAfter, clearDropLine, showDropLine, guardSortDrag } from './settings-drop-target.js?v=2.0.181';
-import { watchTokens, tokenText } from './token-count.js?v=2.0.181';
-import { createSettingsScale } from './settings-scale.js?v=2.0.181';
-import { createFontWeightControl } from './font-weight.js?v=2.0.181';
-import { preferencesFor } from './preferences.js?v=2.0.181';
-import { officialIcons } from './official-icons.js?v=2.0.181';
-import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.181';
-import { retainRangeCounter } from './official-extension-settings.js?v=2.0.181';
-import { tr } from './official-i18n.js?v=2.0.181';
-import { normalizeSettingsSections } from './settings-sections.js?v=2.0.181';
-import { installDisplayState } from './display-state.js?v=2.0.181';
+import { createBackgroundFilters } from './background-filters.js?v=2.0.182';
+import { createTTPanelRuntime } from './official-tt-panel-runtime.js?v=2.0.182';
+import { dropAfter, clearDropLine, showDropLine, guardSortDrag } from './settings-drop-target.js?v=2.0.182';
+import { watchTokens, tokenText } from './token-count.js?v=2.0.182';
+import { createSettingsScale } from './settings-scale.js?v=2.0.182';
+import { createFontWeightControl } from './font-weight.js?v=2.0.182';
+import { preferencesFor } from './preferences.js?v=2.0.182';
+import { officialIcons } from './official-icons.js?v=2.0.182';
+import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.182';
+import { retainRangeCounter } from './official-extension-settings.js?v=2.0.182';
+import { tr } from './official-i18n.js?v=2.0.182';
+import { normalizeSettingsSections } from './settings-sections.js?v=2.0.182';
+import { installDisplayState } from './display-state.js?v=2.0.182';
 /* Live adaptation of design-v4. Native drawers stay beneath their toggles:
  * ST resolves toggle.parent().find('.drawer-content'), and plugins delegate to
  * their original containers. Never import the preview's snapshots or fake data.
@@ -1561,8 +1561,8 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
   // The composer shell sees replaced forms; its direct parent sees a replaced shell.
   // Neither observer watches the chat/document or reacts to our own attributes.
   let qrShell = null, qrOuter = null, qrShellObserver = null, qrOuterObserver = null, qrFrame = 0;
-  let qrAssistantForm = null, qrAssistantReplaced = false, qrAssistantDirty = false;
-  const QR_JSR_PENDING = '[id^="script_container_"]:not(.qrq-whitelisted-original,.qrq-hidden-by-plugin,.qrq-mixed-content)';
+  let qrAssistantDirty = false;
+  const QR_PENDING = ':is([id^="script_container_"],.qr--buttons:has(>.qr--button>.qr--button-label)):not(.qrq-whitelisted-original,.qrq-hidden-by-plugin,.qrq-mixed-content,.qrq-wrapper-visible)';
   function scheduleQrBarSync() {
     if (qrFrame || destroyed) return;
     qrFrame = win.requestAnimationFrame(() => { qrFrame = 0; if (!destroyed) syncQrBar(); });
@@ -1587,9 +1587,10 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
       qrShell = shell;
       if (shell && win.MutationObserver) {
         qrShellObserver = new win.MutationObserver(records => {
-          // QR 6.1.x observes the original form. After replacement, ask its exposed
-          // classifier once per actual new JSR mount (not per style/class change).
-          if (qrAssistantReplaced && qrBar && records.some(r => qrBar.contains(r.target) && [...r.addedNodes].some(n => touches(n, QR_JSR_PENDING)))) {
+          // Native sets can be rebuilt on every chat load. Classify once per
+          // mount, including after replacement of the form QR Assistant observes.
+          if (qrBar && records.some(r => qrBar.contains(r.target) && r.addedNodes.length &&
+            (r.target.matches?.(QR_PENDING) || [...r.addedNodes].some(n => touches(n, QR_PENDING))))) {
             qrAssistantDirty = true;
             scheduleQrBarSync();
           }
@@ -1620,15 +1621,12 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     const changedBar = q !== qrBar;
     if (changedBar) { if (qrBar) qrRo?.unobserve(qrBar); qrBar = q; if (q) qrRo?.observe(q); }
     const assistant = phone && narrowQr() && enabled() ? qrAssistant() : null;
-    if (assistant && form && qrAssistantForm !== form) {
-      if (qrAssistantForm) qrAssistantReplaced = qrAssistantDirty = true;
-      qrAssistantForm = form;
-    }
-    if (assistant && qrAssistantReplaced && q && (qrAssistantDirty || changedBar) && doc.body?.classList.contains('qra-enabled')) {
-      qrAssistantDirty = false;
-      if (q.querySelector(QR_JSR_PENDING)) {
+    const classify = qrAssistantDirty || changedBar;
+    qrAssistantDirty = false;
+    if (assistant && classify && q && doc.body?.classList.contains('qra-enabled')) {
+      if (q.querySelector(QR_PENDING)) {
         try { assistant.applyWhitelistDOMChanges(); }
-        catch (error) { console.warn('[Claude Web] QR Assistant could not classify the replacement composer.', error); }
+        catch (error) { console.warn('[Claude Web] QR Assistant could not classify newly mounted reply groups.', error); }
       }
     }
     const active = narrowQr() && enabled() && root.hasAttribute('data-cw-qr-auto-shrink') && doc.body?.classList.contains('qra-enabled');
