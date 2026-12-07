@@ -1,7 +1,7 @@
 /* 层顺序：cw-settings-v2d 排在 spec 前面，!important 时压过 spec / round3 / unified（见 settings-v2d.css 开头）。 */
 @layer cw-settings-visibility,cw-settings-v2d;
-@import url('./settings-unified.css?v=2.0.182');
-@import url('./settings-v2d.css?v=2.0.182');
+@import url('./settings-unified.css?v=2.0.183');
+@import url('./settings-v2d.css?v=2.0.183');
 /* Mobile: keep a fixed element in a message from making the root touch-scrollable. */
 html[data-cw-v4][data-claude-layout="mobile"]{overflow-y:hidden!important}
 /* Keep message fixed elements anchored to the viewport, not a scrollable root. */
@@ -2994,6 +2994,37 @@ html[data-cw-v4] body #toast-container.toast-top-center>.toast{pointer-events:au
 html[data-cw-v4] body #chat>.mes:has(#curEditTextarea) .mes_edit_buttons.mes_edit_buttons>.mes_edit_cancel, html[data-cw-v4] body #chat>.mes:has(#curEditTextarea) .mes_edit_buttons.mes_edit_buttons>.mes_edit_done{padding:0 14px!important;height:32px!important;min-height:32px!important;line-height:32px!important;box-sizing:border-box!important}
 
 /* ---------- 角色切换（输入框右下「Seraphina」）：照 Mode 菜单——灰色小标题、名字 + 灰字一行、当前的右边蓝 ✓ ---------- */
+html body #send_form .clawd-welcome-open-chat {
+  display: none !important;
+}
+@media (min-width: 701px) {
+  html[data-claude-layout="pc"] body.clawd-welcome #send_form .clawd-welcome-open-chat {
+    display: inline-flex !important;
+    position: absolute !important;
+    z-index: 2;
+    top: calc(100% + 38px) !important;
+    left: 50% !important;
+    translate: -50% 0;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--cw-line, currentColor);
+    border-radius: 8px;
+    color: var(--cw-text-body, inherit);
+    background: var(--cw-surface-input, transparent);
+    font: 500 13px/1 var(--cl-font-ui, sans-serif);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  html[data-claude-layout="pc"] body.clawd-welcome #send_form .clawd-welcome-open-chat:hover {
+    background: var(--cw-surface-hover, var(--cw-surface-input, transparent));
+  }
+  html[data-claude-layout="pc"] body.clawd-welcome #send_form .clawd-welcome-open-chat:disabled {
+    opacity: .55;
+    cursor: wait;
+  }
+}
 html[data-cw-v4] body .clawd-character-menu.clawd-character-menu{padding:6px!important;background:var(--v4-panel)!important;border:1px solid var(--v4-line)!important;border-radius:12px!important;box-shadow:0 4px 18px rgba(0,0,0,.07),0 1px 3px rgba(0,0,0,.04)!important;width:260px!important}
 html[data-cw-v4] body .clawd-character-menu .clawd-character-head{padding:6px 10px 4px;color:var(--v4-muted);font:400 12.5px/1.2 var(--cw-v4-font)}
 html[data-cw-v4] body .clawd-character-menu .clawd-character-search{height:32px!important;margin:2px 4px 4px!important;width:calc(100% - 8px)!important;padding:0 10px!important;border:1px solid var(--v4-line)!important;border-radius:8px!important;background:transparent!important;font:400 13.5px var(--cw-v4-font)!important;box-shadow:none!important}

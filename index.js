@@ -1,10 +1,10 @@
-import { installIOSKeyboardScroll } from './ios-keyboard-scroll.js?v=2.0.182';
-import { installIOSComposerFocus } from './ios-composer-focus.js?v=2.0.182';
-import { parseRecentTime } from './recent-time.js?v=2.0.182';
-import { officialIcons as recentBadgeIcons } from './official-icons.js?v=2.0.182';
-import { installChatTools } from './chat-tools.js?v=2.0.182';
-import { preferencesFor, RELOAD_STORAGE_HINT, chatAvatarsVisible, setChatAvatarsVisible } from './preferences.js?v=2.0.182';
-import { tr } from './official-i18n.js?v=2.0.182';
+import { installIOSKeyboardScroll } from './ios-keyboard-scroll.js?v=2.0.183';
+import { installIOSComposerFocus } from './ios-composer-focus.js?v=2.0.183';
+import { parseRecentTime } from './recent-time.js?v=2.0.183';
+import { officialIcons as recentBadgeIcons } from './official-icons.js?v=2.0.183';
+import { installChatTools } from './chat-tools.js?v=2.0.183';
+import { preferencesFor, RELOAD_STORAGE_HINT, chatAvatarsVisible, setChatAvatarsVisible } from './preferences.js?v=2.0.183';
+import { tr } from './official-i18n.js?v=2.0.183';
 /* Claude Web 2.0 —— SillyTavern 扩展形态入口。
  *
  * 【2026-08-10 更正】这个文件现在就是源码，直接改它。
@@ -20,12 +20,12 @@ import { tr } from './official-i18n.js?v=2.0.182';
  *   localStorage['claude-web:layout']  = 'auto' | 'pc' | 'mobile'   默认 auto
  */
 
-import { installStreamFollow } from "./stream-follow.js?v=2.0.182";
-import { installOfficialLayout } from "./official-layout.js?v=2.0.182";
-import { installHalloween } from "./halloween.js?v=2.0.182";
-import { buildClawdRig } from "./clawd-rig.js?v=2.0.182";
-import { installClawdRhythm } from "./clawd-rhythm.js?v=2.0.182";
-import { createClawdPile } from "./clawd-pile.js?v=2.0.182";
+import { installStreamFollow } from "./stream-follow.js?v=2.0.183";
+import { installOfficialLayout } from "./official-layout.js?v=2.0.183";
+import { installHalloween } from "./halloween.js?v=2.0.183";
+import { buildClawdRig } from "./clawd-rig.js?v=2.0.183";
+import { installClawdRhythm } from "./clawd-rhythm.js?v=2.0.183";
+import { createClawdPile } from "./clawd-pile.js?v=2.0.183";
 
 const CLAUDE_EXTENSION_MODE = true;
 
@@ -429,7 +429,7 @@ const CLAUDE_KEYBOARD_BUILD = {
      只改 CSS 内容、不改这个字符串，用户端（尤其 TauriTavern 这类会长期
      缓存磁盘资源的原生壳）拉到的还是旧样式表，看起来像"更新了但没修复"。
      以后只要改了 styles/*.css，这里必须跟着换一个新值。 */
-  id: '2.0.182-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
+  id: '2.0.183-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
     + '-' + CLAUDE_THEME_VARIANT + '-' + CLAUDE_LAYOUT + '-ext-local-fonts',
   mode: 'full',
 };
@@ -454,10 +454,10 @@ const CLAUDE_STYLE_HREF = CLAUDE_STYLE_URL.href;
 
 const officialStyle = document.createElement('link');
 officialStyle.rel = 'stylesheet';
-officialStyle.href = new URL('styles/official-layout.css?v=2.0.182-local-fonts', import.meta.url).href;
+officialStyle.href = new URL('styles/official-layout.css?v=2.0.183-local-fonts', import.meta.url).href;
 const localFontStyle = document.createElement('link');
 localFontStyle.rel = 'stylesheet';
-localFontStyle.href = new URL('styles/local-fonts.css?v=2.0.182', import.meta.url).href;
+localFontStyle.href = new URL('styles/local-fonts.css?v=2.0.183', import.meta.url).href;
 let optionalFontStyle;
 let optionalFontTimeout;
 
@@ -489,7 +489,7 @@ function removeOptionalChineseFonts() {
   optionalFontStyle = undefined;
 }
 document.documentElement.dataset.claudeEnabled = CLAUDE_ENABLED ? 'on' : 'off';
-const refinementStyle=document.createElement('link');refinementStyle.rel='stylesheet';refinementStyle.href=new URL('styles/interface-refinements.css?v=2.0.182',import.meta.url).href;if(CLAUDE_ENABLED)document.head.append(refinementStyle);
+const refinementStyle=document.createElement('link');refinementStyle.rel='stylesheet';refinementStyle.href=new URL('styles/interface-refinements.css?v=2.0.183',import.meta.url).href;if(CLAUDE_ENABLED)document.head.append(refinementStyle);
 if (CLAUDE_ENABLED) {
   document.head.append(localFontStyle);
   if (CLAUDE_UI_STYLE === 'web') document.head.append(officialStyle);
@@ -2277,6 +2277,7 @@ if (CLAUDE_ENABLED) {
   const WELCOME_PROMPT_CLASS = 'claude-welcome-prompt';
   const CHARACTER_SWITCHER_CLASS = 'clawd-character-switcher';
   const CHARACTER_MENU_CLASS = 'clawd-character-menu';
+  const WELCOME_OPEN_CHAT_CLASS = 'clawd-welcome-open-chat';
   const FAKE_MIC_CLASS = 'clawd-fake-mic';
   const LAST_CHARACTER_KEY = 'clawd-last-character-name';
   const LAST_HERO_KEY = 'clawd-last-hero-line';
@@ -6692,12 +6693,106 @@ if (CLAUDE_ENABLED) {
   let welcomeStage = 'welcome';
   let leavingSince = 0;
   let sendWatchBound = false;
-  /* 快速角色菜单是欢迎页上的“发送目标”选择器，不是导航入口。
-     酒馆内部仍需先选中角色，才能让随后发送的消息进入正确角色上下文；
-     但 pending 存在时视觉上继续停留在欢迎页，直到用户真正发送。 */
+  // 欢迎页先选角色。主动打开对话或首次发送时，再准备这个角色的新会话。
   let pendingWelcomeCharacter = null;
+  let welcomeChatInFlight = false;
+
+  function welcomeChatId(context) {
+    return context?.chatId ?? context?.getCurrentChatId?.();
+  }
+
+  function isWelcomeTarget(pending, context = getContext()) {
+    const id = context?.characterId ?? context?.character_id;
+    const groupId = context?.groupId ?? context?.group_id;
+    return !destroyed && pendingWelcomeCharacter === pending && (groupId == null || groupId === '')
+      && context?.characters?.[id]?.avatar === pending.avatar;
+  }
+
+  function hasWelcomeMessage(text, context) {
+    return Boolean(text || hostDocument.getElementById('file_form_input')?.files?.length
+      || (context?.mainApi === 'openai' && context.chatCompletionSettings?.send_if_empty?.trim()
+        && !context.powerUserSettings?.continue_on_send));
+  }
+
+  async function openWelcomeConversation(pending, draft) {
+    const sending = draft !== undefined;
+    try {
+      await pending.ready;
+      const context = getContext();
+      if (!isWelcomeTarget(pending, context)) return;
+      const textarea = hostDocument.getElementById('send_textarea');
+      const initialText = textarea?.value || '';
+      if (sending && (context.onlineStatus === 'no_connection' || !textarea
+        || initialText !== draft || !hasWelcomeMessage(draft, context))) return;
+
+      const previousChat = welcomeChatId(context);
+      if (!previousChat || pending.freshChat !== previousChat) {
+        if (typeof pending.host?.doNewChat !== 'function') throw new Error('doNewChat unavailable');
+        await pending.host.doNewChat();
+        if (!isWelcomeTarget(pending)) return;
+        const newChat = welcomeChatId(getContext());
+        if (!newChat || newChat === previousChat) throw new Error('Chat did not change');
+        pending.freshChat = newChat;
+      }
+
+      const currentInput = hostDocument.getElementById('send_textarea');
+      if (currentInput !== textarea && currentInput && !currentInput.value
+        && textarea?.value === initialText && initialText) {
+        currentInput.value = initialText;
+        currentInput.dispatchEvent(new hostWindow.Event('input', { bubbles: true }));
+      }
+      if (!sending) {
+        enterLeaving();
+        return;
+      }
+      // 云端建档期间若用户修改了草稿，保留修改，等下一次发送。
+      if (!currentInput || currentInput.value !== draft) return;
+      const send = hostDocument.getElementById('send_but');
+      if (!send || !hasWelcomeMessage(currentInput.value, getContext())) return;
+      enterLeaving();
+      send.click();
+    } catch (error) {
+      console.error('[Claude Clawd] 欢迎页新建对话失败:', error);
+      const message = sending
+        ? (ccPrefersChinese() ? '无法新建对话，消息未发送。' : 'Could not start a new chat. The message was not sent.')
+        : (ccPrefersChinese() ? '无法打开新对话。' : 'Could not open a new chat.');
+      hostWindow.toastr?.error?.(message);
+    } finally {
+      welcomeChatInFlight = false;
+      scheduleRefresh();
+    }
+  }
+
+  function startWelcomeConversation(pending, draft) {
+    if (!pending || destroyed || welcomeChatInFlight) return;
+    welcomeChatInFlight = true;
+    scheduleRefresh();
+    void openWelcomeConversation(pending, draft);
+  }
+
+  function handleWelcomeSend(event) {
+    const pending = pendingWelcomeCharacter;
+    if (!pending || destroyed) return false;
+    const draft = hostDocument.getElementById('send_textarea')?.value || '';
+    if (!welcomeChatInFlight && draft.trimStart().startsWith('/')) return true;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (hasWelcomeMessage(draft, getContext())) startWelcomeConversation(pending, draft);
+    return true;
+  }
+
+  function shouldSendWelcomeOnEnter(event) {
+    if (event.isComposing || event.keyCode === 229 || event.metaKey
+      || event.target !== hostDocument.activeElement || event.target.id !== 'send_textarea') return false;
+    if (pendingWelcomeCharacter?.popupOpen?.()) return false;
+    const nativeCheck = pendingWelcomeCharacter?.shouldSendOnEnter;
+    if (typeof nativeCheck === 'function') return Boolean(nativeCheck());
+    const setting = Number(getContext()?.powerUserSettings?.send_on_enter ?? 0);
+    return setting === 1 || (setting === 0 && !CLAUDE_IS_PHONE);
+  }
 
   function enterLeaving() {
+    if (destroyed) return;
     const hadPendingCharacter = pendingWelcomeCharacter !== null;
     pendingWelcomeCharacter = null;
     if (welcomeStage === 'chat' && !hadPendingCharacter) return;
@@ -6720,6 +6815,7 @@ if (CLAUDE_ENABLED) {
     sendWatchBound = true;
 
     hostDocument.addEventListener('submit', event => {
+      if (event.target?.id === 'send_form' && handleWelcomeSend(event)) return;
       if (event.target instanceof hostWindow.Element && event.target.closest('form')) enterLeaving();
     }, true);
     hostDocument.addEventListener('click', event => {
@@ -6727,16 +6823,27 @@ if (CLAUDE_ENABLED) {
          不再用 pending 强行把新页面盖回欢迎态。 */
       if (pendingWelcomeCharacter !== null
         && event.target instanceof hostWindow.Element
-        && event.target.closest('.recentChat, .select_chat_block, .character_select, .group_select')) {
+        && event.target.closest('.recentChat, .select_chat_block, .character_select, .group_select, #option_start_new_chat, .cw-web-new, .clawd-mobile-new-chat, .cw-v4-newchat-top')) {
+        if (welcomeChatInFlight) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          return;
+        }
         pendingWelcomeCharacter = null;
       }
       if (event.target instanceof hostWindow.Element
-        && event.target.closest('#send_but, [id*="send_but"], #send_form [type="submit"]')) enterLeaving();
+        && event.target.closest('#send_but, [id*="send_but"], #send_form [type="submit"]')
+        && !handleWelcomeSend(event)) enterLeaving();
     }, true);
     hostDocument.addEventListener('keydown', event => {
-      if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey) return;
-      if (event.target instanceof hostWindow.Element
-        && event.target.closest('#send_textarea, #send_form textarea, #send_form [contenteditable]')) enterLeaving();
+      if (event.key !== 'Enter' || event.shiftKey || event.altKey) return;
+      if (!(event.target instanceof hostWindow.Element)
+        || !event.target.closest('#send_textarea, #send_form textarea, #send_form [contenteditable]')) return;
+      if (pendingWelcomeCharacter) {
+        if (shouldSendWelcomeOnEnter(event) && (!event.ctrlKey || event.target.value)) handleWelcomeSend(event);
+        return;
+      }
+      if (!event.ctrlKey) enterLeaving();
     }, true);
 
     const source = getContext()?.eventSource;
@@ -8429,6 +8536,7 @@ if (CLAUDE_ENABLED) {
       main: resolveHostModule('script.js'),
       groups: resolveHostModule('scripts/group-chats.js'),
       popup: resolveHostModule('scripts/popup.js'),
+      hotkeys: resolveHostModule('scripts/RossAscends-mods.js'),
     };
     /* 模块说明符写成绝对地址：blob 兜底那条路的 baseURI 是 blob:，
        相对路径在那里解析不出来。 */
@@ -8436,7 +8544,8 @@ if (CLAUDE_ENABLED) {
       `import * as main from ${JSON.stringify(urls.main)};`,
       `import * as groups from ${JSON.stringify(urls.groups)};`,
       `import * as popup from ${JSON.stringify(urls.popup)};`,
-      `window[${JSON.stringify(HOST_MODULES_KEY)}] = { main, groups, popup };`,
+      `const hotkeys = () => import(${JSON.stringify(urls.hotkeys)}).catch(() => null);`,
+      `window[${JSON.stringify(HOST_MODULES_KEY)}] = { main, groups, popup, hotkeys };`,
       `window.dispatchEvent(new CustomEvent(${JSON.stringify(HOST_MODULES_EVENT)}));`,
     ].join('\n');
 
@@ -8502,6 +8611,7 @@ if (CLAUDE_ENABLED) {
             main: modules?.main ?? {},
             groups: modules?.groups ?? {},
             popup: modules?.popup ?? {},
+            hotkeys: modules?.hotkeys,
             errors: [],
           };
           hostModulesSnapshot = resolved;
@@ -9059,6 +9169,7 @@ if (CLAUDE_ENABLED) {
   }
 
   async function selectCharacter(index) {
+    if (welcomeChatInFlight) return;
     const picked = getContext()?.characters?.[index];
     rememberCharacterName(picked?.name);
     closeCharacterMenu();
@@ -9083,29 +9194,51 @@ if (CLAUDE_ENABLED) {
       }
       return;
     }
+    if (!picked?.avatar) return;
     const previousPending = pendingWelcomeCharacter;
-    pendingWelcomeCharacter = { index, name: String(picked?.name || '') };
+    const pending = { avatar: picked.avatar };
+    pendingWelcomeCharacter = pending;
     welcomeStage = 'welcome';
     hostDocument.body.classList.add(WELCOME_CLASS);
+    pending.ready = prepareWelcomeCharacter(index, pending, previousPending);
+    await pending.ready;
+  }
+
+  async function prepareWelcomeCharacter(index, pending, previousPending) {
+    await previousPending?.ready;
+    if (destroyed || pendingWelcomeCharacter !== pending) return;
+    const { main, popup, hotkeys } = await loadDeleteModules();
+    if (destroyed || pendingWelcomeCharacter !== pending) return;
+    pending.host = main;
+    pending.popupOpen = popup?.Popup?.util?.isPopupOpen;
+    if (typeof hotkeys === 'function') {
+      void hotkeys().then(module => { pending.shouldSendOnEnter = module?.shouldSendOnEnter; });
+    }
+    const context = getContext();
+    const source = context?.eventSource;
+    const createdEvent = (context?.eventTypes || context?.event_types)?.CHAT_CREATED;
+    const rememberFreshChat = () => {
+      // 酒馆首次载入无历史的角色时可能已创建开场白会话。
+      if (isWelcomeTarget(pending)) pending.freshChat = welcomeChatId(getContext());
+    };
+    if (createdEvent) source?.on?.(createdEvent, rememberFreshChat);
     try {
-      const context = getContext();
       if (typeof context?.selectCharacterById === 'function') {
         await context.selectCharacterById(String(index), { switchMenu: false });
       } else {
-        const { main } = await loadDeleteModules();
         if (typeof main?.selectCharacterById !== 'function') {
           throw new Error('当前酒馆版本没有提供角色切换接口。');
         }
         await main.selectCharacterById(String(index), { switchMenu: false });
       }
-      /* selectCharacterById 会载入该角色最近的聊天并触发 CHAT_CHANGED。
-         这些内容先藏在欢迎页后面；按发送时 enterLeaving() 才解除 pending。 */
-      welcomeStage = 'welcome';
-      hostDocument.body.classList.add(WELCOME_CLASS);
+      const selected = getContext();
+      if (isWelcomeTarget(pending, selected) && selected.chat?.length === 0) {
+        // 无开场白且没有消息时复用酒馆已准备的空会话。
+        pending.freshChat = welcomeChatId(selected);
+      }
       scheduleRefresh();
     } catch (error) {
-      pendingWelcomeCharacter = previousPending;
-      welcomeStage = 'welcome';
+      if (pendingWelcomeCharacter !== pending) return;
       scheduleRefresh();
       console.error('[Claude Clawd] 角色切换失败:', error);
       hostWindow.toastr?.error?.(
@@ -9113,6 +9246,8 @@ if (CLAUDE_ENABLED) {
           ? `角色切换失败：${String(error?.message || error).slice(0, 160)}`
           : `Character switch failed: ${String(error?.message || error).slice(0, 160)}`,
       );
+    } finally {
+      if (createdEvent) source?.removeListener?.(createdEvent, rememberFreshChat);
     }
   }
 
@@ -9219,7 +9354,7 @@ if (CLAUDE_ENABLED) {
        #send_form 的直接子元素。旧版没找到它便把按钮 append 到表单末尾，
        于是角色名被 flex 换到发送按钮下面，白白撑高整个输入框。 */
     const row = form.querySelector('#nonQRFormItems') || form;
-    const stale = [...hostDocument.querySelectorAll('.' + CHARACTER_SWITCHER_CLASS)]
+    const stale = [...hostDocument.querySelectorAll(`.${CHARACTER_SWITCHER_CLASS}, .${WELCOME_OPEN_CHAT_CLASS}`)]
       .filter(button => button.parentElement !== row);
     stale.forEach(button => button.remove());
     const staleMics = [...hostDocument.querySelectorAll('.' + FAKE_MIC_CLASS)]
@@ -9291,6 +9426,7 @@ if (CLAUDE_ENABLED) {
       if (right) row.insertBefore(mic, right);
       else row.append(mic);
     }
+    refreshWelcomeOpenChat(row, showSwitcher);
     if (!button) return;
     const characters = Array.isArray(getContext()?.characters) ? getContext().characters : [];
     const active = currentCharacter()?.character;
@@ -9301,6 +9437,25 @@ if (CLAUDE_ENABLED) {
     if (label && label.textContent !== name) label.textContent = name;
     button.title = ccPrefersChinese() ? `快速切换角色卡：${name}` : `Quick switch character: ${name}`;
     if (characterMenu?.isConnected) positionCharacterMenu(characterMenu, button);
+  }
+
+  function refreshWelcomeOpenChat(row, showSwitcher) {
+    let action = row.querySelector(':scope > .' + WELCOME_OPEN_CHAT_CLASS);
+    const pending = pendingWelcomeCharacter;
+    if (!showSwitcher || !pending || !hostDocument.body.classList.contains(WELCOME_CLASS) || !isWelcomeTarget(pending)) {
+      action?.remove();
+      return;
+    }
+    if (!action) {
+      action = hostDocument.createElement('button');
+      action.type = 'button';
+      action.className = WELCOME_OPEN_CHAT_CLASS;
+      action.addEventListener('click', () => startWelcomeConversation(pendingWelcomeCharacter));
+      row.append(action);
+    }
+    const label = ccPrefersChinese() ? '打开新对话' : 'Open new chat';
+    if (action.textContent !== label) action.textContent = label;
+    if (action.disabled !== welcomeChatInFlight) action.disabled = welcomeChatInFlight;
   }
 
   function dismissCharacterMenu(event) {
@@ -11709,7 +11864,7 @@ if (CLAUDE_ENABLED) {
     restoreVirtualKeyboardOverlay();
     hostDocument.querySelectorAll('.' + RAIL_BRAND_CLASS).forEach(brand => brand.remove());
     hostDocument.querySelectorAll('.' + PC_TOP_ACTIONS_CLASS).forEach(actions => actions.remove());
-    hostDocument.querySelectorAll('.' + CHARACTER_SWITCHER_CLASS).forEach(button => button.remove());
+    hostDocument.querySelectorAll(`.${CHARACTER_SWITCHER_CLASS}, .${WELCOME_OPEN_CHAT_CLASS}`).forEach(button => button.remove());
     hostDocument.querySelectorAll('.' + FAKE_MIC_CLASS).forEach(mic => mic.remove());
     hostDocument.querySelectorAll('.clawd-mobile-new-chat').forEach(button => button.remove());
     hostWindow.removeEventListener('resize', handleViewportChange);
