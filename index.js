@@ -1,10 +1,10 @@
-import { installIOSKeyboardScroll } from './ios-keyboard-scroll.js?v=2.0.184';
-import { installIOSComposerFocus } from './ios-composer-focus.js?v=2.0.184';
-import { parseRecentTime } from './recent-time.js?v=2.0.184';
-import { officialIcons as recentBadgeIcons } from './official-icons.js?v=2.0.184';
-import { installChatTools } from './chat-tools.js?v=2.0.184';
-import { preferencesFor, RELOAD_STORAGE_HINT, chatAvatarsVisible, setChatAvatarsVisible } from './preferences.js?v=2.0.184';
-import { tr } from './official-i18n.js?v=2.0.184';
+import { installIOSKeyboardScroll } from './ios-keyboard-scroll.js?v=2.0.185';
+import { installIOSComposerFocus } from './ios-composer-focus.js?v=2.0.185';
+import { parseRecentTime } from './recent-time.js?v=2.0.185';
+import { officialIcons as recentBadgeIcons } from './official-icons.js?v=2.0.185';
+import { installChatTools } from './chat-tools.js?v=2.0.185';
+import { preferencesFor, RELOAD_STORAGE_HINT, chatAvatarsVisible, setChatAvatarsVisible } from './preferences.js?v=2.0.185';
+import { tr } from './official-i18n.js?v=2.0.185';
 /* Claude Web 2.0 —— SillyTavern 扩展形态入口。
  *
  * 【2026-08-10 更正】这个文件现在就是源码，直接改它。
@@ -20,12 +20,12 @@ import { tr } from './official-i18n.js?v=2.0.184';
  *   localStorage['claude-web:layout']  = 'auto' | 'pc' | 'mobile'   默认 auto
  */
 
-import { installStreamFollow } from "./stream-follow.js?v=2.0.184";
-import { installOfficialLayout } from "./official-layout.js?v=2.0.184";
-import { installHalloween } from "./halloween.js?v=2.0.184";
-import { buildClawdRig } from "./clawd-rig.js?v=2.0.184";
-import { installClawdRhythm } from "./clawd-rhythm.js?v=2.0.184";
-import { createClawdPile } from "./clawd-pile.js?v=2.0.184";
+import { installStreamFollow } from "./stream-follow.js?v=2.0.185";
+import { installOfficialLayout } from "./official-layout.js?v=2.0.185";
+import { installHalloween } from "./halloween.js?v=2.0.185";
+import { buildClawdRig } from "./clawd-rig.js?v=2.0.185";
+import { installClawdRhythm } from "./clawd-rhythm.js?v=2.0.185";
+import { createClawdPile } from "./clawd-pile.js?v=2.0.185";
 
 const CLAUDE_EXTENSION_MODE = true;
 
@@ -429,7 +429,7 @@ const CLAUDE_KEYBOARD_BUILD = {
      只改 CSS 内容、不改这个字符串，用户端（尤其 TauriTavern 这类会长期
      缓存磁盘资源的原生壳）拉到的还是旧样式表，看起来像"更新了但没修复"。
      以后只要改了 styles/*.css，这里必须跟着换一个新值。 */
-  id: '2.0.184-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
+  id: '2.0.185-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
     + '-' + CLAUDE_THEME_VARIANT + '-' + CLAUDE_LAYOUT + '-ext-local-fonts',
   mode: 'full',
 };
@@ -454,10 +454,10 @@ const CLAUDE_STYLE_HREF = CLAUDE_STYLE_URL.href;
 
 const officialStyle = document.createElement('link');
 officialStyle.rel = 'stylesheet';
-officialStyle.href = new URL('styles/official-layout.css?v=2.0.184-local-fonts', import.meta.url).href;
+officialStyle.href = new URL('styles/official-layout.css?v=2.0.185-local-fonts', import.meta.url).href;
 const localFontStyle = document.createElement('link');
 localFontStyle.rel = 'stylesheet';
-localFontStyle.href = new URL('styles/local-fonts.css?v=2.0.184', import.meta.url).href;
+localFontStyle.href = new URL('styles/local-fonts.css?v=2.0.185', import.meta.url).href;
 let optionalFontStyle;
 let optionalFontTimeout;
 
@@ -489,7 +489,7 @@ function removeOptionalChineseFonts() {
   optionalFontStyle = undefined;
 }
 document.documentElement.dataset.claudeEnabled = CLAUDE_ENABLED ? 'on' : 'off';
-const refinementStyle=document.createElement('link');refinementStyle.rel='stylesheet';refinementStyle.href=new URL('styles/interface-refinements.css?v=2.0.184',import.meta.url).href;if(CLAUDE_ENABLED)document.head.append(refinementStyle);
+const refinementStyle=document.createElement('link');refinementStyle.rel='stylesheet';refinementStyle.href=new URL('styles/interface-refinements.css?v=2.0.185',import.meta.url).href;if(CLAUDE_ENABLED)document.head.append(refinementStyle);
 if (CLAUDE_ENABLED) {
   document.head.append(localFontStyle);
   if (CLAUDE_UI_STYLE === 'web') document.head.append(officialStyle);
@@ -6693,13 +6693,10 @@ if (CLAUDE_ENABLED) {
   let welcomeStage = 'welcome';
   let leavingSince = 0;
   let sendWatchBound = false;
-  // 欢迎页先选角色。主动打开对话或首次发送时，再准备这个角色的新会话。
+  // Keep the welcome layout only while the native role selection is in flight.
+  // The normal host selection opens its current history or prepares its first
+  // empty/greeting chat; choosing a role must not explicitly create a new chat.
   let pendingWelcomeCharacter = null;
-  let welcomeChatInFlight = false;
-
-  function welcomeChatId(context) {
-    return context?.chatId ?? context?.getCurrentChatId?.();
-  }
 
   function isWelcomeTarget(pending, context = getContext()) {
     const id = context?.characterId ?? context?.character_id;
@@ -6708,76 +6705,10 @@ if (CLAUDE_ENABLED) {
       && context?.characters?.[id]?.avatar === pending.avatar;
   }
 
-  function hasWelcomeMessage(text, context) {
-    return Boolean(text || hostDocument.getElementById('file_form_input')?.files?.length
-      || (context?.mainApi === 'openai' && context.chatCompletionSettings?.send_if_empty?.trim()
-        && !context.powerUserSettings?.continue_on_send));
-  }
-
-  async function openWelcomeConversation(pending, draft) {
-    const sending = draft !== undefined;
-    try {
-      await pending.ready;
-      const context = getContext();
-      if (!isWelcomeTarget(pending, context)) return;
-      const textarea = hostDocument.getElementById('send_textarea');
-      const initialText = textarea?.value || '';
-      if (sending && (context.onlineStatus === 'no_connection' || !textarea
-        || initialText !== draft || !hasWelcomeMessage(draft, context))) return;
-
-      const previousChat = welcomeChatId(context);
-      if (!previousChat || pending.freshChat !== previousChat) {
-        if (typeof pending.host?.doNewChat !== 'function') throw new Error('doNewChat unavailable');
-        await pending.host.doNewChat();
-        if (!isWelcomeTarget(pending)) return;
-        const newChat = welcomeChatId(getContext());
-        if (!newChat || newChat === previousChat) throw new Error('Chat did not change');
-        pending.freshChat = newChat;
-      }
-
-      const currentInput = hostDocument.getElementById('send_textarea');
-      if (currentInput !== textarea && currentInput && !currentInput.value
-        && textarea?.value === initialText && initialText) {
-        currentInput.value = initialText;
-        currentInput.dispatchEvent(new hostWindow.Event('input', { bubbles: true }));
-      }
-      if (!sending) {
-        enterLeaving();
-        return;
-      }
-      // 云端建档期间若用户修改了草稿，保留修改，等下一次发送。
-      if (!currentInput || currentInput.value !== draft) return;
-      const send = hostDocument.getElementById('send_but');
-      if (!send || !hasWelcomeMessage(currentInput.value, getContext())) return;
-      enterLeaving();
-      send.click();
-    } catch (error) {
-      console.error('[Claude Clawd] 欢迎页新建对话失败:', error);
-      const message = sending
-        ? (ccPrefersChinese() ? '无法新建对话，消息未发送。' : 'Could not start a new chat. The message was not sent.')
-        : (ccPrefersChinese() ? '无法打开新对话。' : 'Could not open a new chat.');
-      hostWindow.toastr?.error?.(message);
-    } finally {
-      welcomeChatInFlight = false;
-      scheduleRefresh();
-    }
-  }
-
-  function startWelcomeConversation(pending, draft) {
-    if (!pending || destroyed || welcomeChatInFlight) return;
-    welcomeChatInFlight = true;
-    scheduleRefresh();
-    void openWelcomeConversation(pending, draft);
-  }
-
-  function handleWelcomeSend(event) {
-    const pending = pendingWelcomeCharacter;
-    if (!pending || destroyed) return false;
-    const draft = hostDocument.getElementById('send_textarea')?.value || '';
-    if (!welcomeChatInFlight && draft.trimStart().startsWith('/')) return true;
+  function blockSendWhileSelecting(event) {
+    if (!pendingWelcomeCharacter || destroyed) return false;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (hasWelcomeMessage(draft, getContext())) startWelcomeConversation(pending, draft);
     return true;
   }
 
@@ -6815,32 +6746,28 @@ if (CLAUDE_ENABLED) {
     sendWatchBound = true;
 
     hostDocument.addEventListener('submit', event => {
-      if (event.target?.id === 'send_form' && handleWelcomeSend(event)) return;
+      if (pendingWelcomeCharacter) {
+        if (event.target?.id === 'send_form') blockSendWhileSelecting(event);
+        return;
+      }
       if (event.target instanceof hostWindow.Element && event.target.closest('form')) enterLeaving();
     }, true);
     hostDocument.addEventListener('click', event => {
-      /* 预选后若用户改为点击 Recents、角色卡或群组，尊重这个明确导航动作，
-         不再用 pending 强行把新页面盖回欢迎态。 */
-      if (pendingWelcomeCharacter !== null
-        && event.target instanceof hostWindow.Element
-        && event.target.closest('.recentChat, .select_chat_block, .character_select, .group_select, #option_start_new_chat, .cw-web-new, .clawd-mobile-new-chat, .cw-v4-newchat-top')) {
-        if (welcomeChatInFlight) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-          return;
-        }
-        pendingWelcomeCharacter = null;
-      }
+      // Don't let a second native navigation or a send race an unresolved
+      // selected-character load. Another choice in the switcher is serialized.
+      if (event.target instanceof hostWindow.Element
+        && event.target.closest('.recentChat, .select_chat_block, .character_select, .group_select, #option_start_new_chat, .cw-web-new, .clawd-mobile-new-chat, .cw-v4-newchat-top')
+        && blockSendWhileSelecting(event)) return;
       if (event.target instanceof hostWindow.Element
         && event.target.closest('#send_but, [id*="send_but"], #send_form [type="submit"]')
-        && !handleWelcomeSend(event)) enterLeaving();
+        && !blockSendWhileSelecting(event)) enterLeaving();
     }, true);
     hostDocument.addEventListener('keydown', event => {
       if (event.key !== 'Enter' || event.shiftKey || event.altKey) return;
       if (!(event.target instanceof hostWindow.Element)
         || !event.target.closest('#send_textarea, #send_form textarea, #send_form [contenteditable]')) return;
       if (pendingWelcomeCharacter) {
-        if (shouldSendWelcomeOnEnter(event) && (!event.ctrlKey || event.target.value)) handleWelcomeSend(event);
+        if (shouldSendWelcomeOnEnter(event) && (!event.ctrlKey || event.target.value)) blockSendWhileSelecting(event);
         return;
       }
       if (!event.ctrlKey) enterLeaving();
@@ -6849,7 +6776,9 @@ if (CLAUDE_ENABLED) {
     const source = getContext()?.eventSource;
     const types = getContext()?.eventTypes || getContext()?.event_types || {};
     for (const [key, value] of Object.entries(types)) {
-      if (key === 'MESSAGE_SENT' || key === 'USER_MESSAGE_RENDERED') source?.on?.(value, enterLeaving);
+      if (key === 'MESSAGE_SENT' || key === 'USER_MESSAGE_RENDERED') source?.on?.(value, () => {
+        if (!pendingWelcomeCharacter) enterLeaving();
+      });
       // 换 persona：欢迎语里的名字跟着换（只换名字，不重抽句子）。单纯改名酒馆不发事件，
       // 由 refreshWelcomeMode 每次刷新比较当前名字兜底
       if (key === 'PERSONA_CHANGED') source?.on?.(value, () => scheduleRefresh());
@@ -9169,13 +9098,12 @@ if (CLAUDE_ENABLED) {
   }
 
   async function selectCharacter(index) {
-    if (welcomeChatInFlight) return;
     const picked = getContext()?.characters?.[index];
-    rememberCharacterName(picked?.name);
     closeCharacterMenu();
     clearDrawerGuard();
     /* 2.0.249：聊天页（2.0.248 起也有这个按钮）里选角色 = 直接打开那个角色的聊天，不回欢迎页、不挂 pending。 */
-    if (!hostDocument.body.classList.contains(WELCOME_CLASS)) {
+    if (!pendingWelcomeCharacter && !hostDocument.body.classList.contains(WELCOME_CLASS)) {
+      rememberCharacterName(picked?.name);
       try {
         const context = getContext();
         const select = typeof context?.selectCharacterById === 'function'
@@ -9200,54 +9128,44 @@ if (CLAUDE_ENABLED) {
     pendingWelcomeCharacter = pending;
     welcomeStage = 'welcome';
     hostDocument.body.classList.add(WELCOME_CLASS);
-    pending.ready = prepareWelcomeCharacter(index, pending, previousPending);
-    await pending.ready;
+    pending.ready = prepareWelcomeCharacter(pending, previousPending);
+    const selected = await pending.ready;
+    if (pendingWelcomeCharacter !== pending) return;
+    if (selected) {
+      rememberCharacterName(picked.name);
+      enterLeaving();
+    } else {
+      pendingWelcomeCharacter = null;
+      scheduleRefresh();
+    }
   }
 
-  async function prepareWelcomeCharacter(index, pending, previousPending) {
-    await previousPending?.ready;
-    if (destroyed || pendingWelcomeCharacter !== pending) return;
-    const { main, popup, hotkeys } = await loadDeleteModules();
-    if (destroyed || pendingWelcomeCharacter !== pending) return;
-    pending.host = main;
-    pending.popupOpen = popup?.Popup?.util?.isPopupOpen;
-    if (typeof hotkeys === 'function') {
-      void hotkeys().then(module => { pending.shouldSendOnEnter = module?.shouldSendOnEnter; });
-    }
-    const context = getContext();
-    const source = context?.eventSource;
-    const createdEvent = (context?.eventTypes || context?.event_types)?.CHAT_CREATED;
-    const rememberFreshChat = () => {
-      // 酒馆首次载入无历史的角色时可能已创建开场白会话。
-      if (isWelcomeTarget(pending)) pending.freshChat = welcomeChatId(getContext());
-    };
-    if (createdEvent) source?.on?.(createdEvent, rememberFreshChat);
+  async function prepareWelcomeCharacter(pending, previousPending) {
     try {
-      if (typeof context?.selectCharacterById === 'function') {
-        await context.selectCharacterById(String(index), { switchMenu: false });
-      } else {
-        if (typeof main?.selectCharacterById !== 'function') {
-          throw new Error('当前酒馆版本没有提供角色切换接口。');
-        }
-        await main.selectCharacterById(String(index), { switchMenu: false });
+      await previousPending?.ready;
+      if (destroyed || pendingWelcomeCharacter !== pending) return false;
+      const { main, popup, hotkeys } = await loadDeleteModules();
+      if (destroyed || pendingWelcomeCharacter !== pending) return false;
+      pending.popupOpen = popup?.Popup?.util?.isPopupOpen;
+      if (typeof hotkeys === 'function') {
+        void hotkeys().then(module => { pending.shouldSendOnEnter = module?.shouldSendOnEnter; }).catch(() => {});
       }
-      const selected = getContext();
-      if (isWelcomeTarget(pending, selected) && selected.chat?.length === 0) {
-        // 无开场白且没有消息时复用酒馆已准备的空会话。
-        pending.freshChat = welcomeChatId(selected);
-      }
-      scheduleRefresh();
+      const context = getContext();
+      const index = context?.characters?.findIndex(character => character?.avatar === pending.avatar) ?? -1;
+      if (index < 0) return false;
+      const select = typeof context?.selectCharacterById === 'function' ? context.selectCharacterById : main?.selectCharacterById;
+      if (typeof select !== 'function') throw new Error('当前酒馆版本没有提供角色切换接口。');
+      await select(String(index), { switchMenu: false });
+      return isWelcomeTarget(pending);
     } catch (error) {
-      if (pendingWelcomeCharacter !== pending) return;
-      scheduleRefresh();
+      if (pendingWelcomeCharacter !== pending) return false;
       console.error('[Claude Clawd] 角色切换失败:', error);
       hostWindow.toastr?.error?.(
         ccPrefersChinese()
-          ? `角色切换失败：${String(error?.message || error).slice(0, 160)}`
-          : `Character switch failed: ${String(error?.message || error).slice(0, 160)}`,
+          ? '角色切换失败：' + String(error?.message || error).slice(0, 160)
+          : 'Character switch failed: ' + String(error?.message || error).slice(0, 160),
       );
-    } finally {
-      if (createdEvent) source?.removeListener?.(createdEvent, rememberFreshChat);
+      return false;
     }
   }
 
@@ -9426,7 +9344,6 @@ if (CLAUDE_ENABLED) {
       if (right) row.insertBefore(mic, right);
       else row.append(mic);
     }
-    refreshWelcomeOpenChat(row, showSwitcher);
     if (!button) return;
     const characters = Array.isArray(getContext()?.characters) ? getContext().characters : [];
     const active = currentCharacter()?.character;
@@ -9437,25 +9354,6 @@ if (CLAUDE_ENABLED) {
     if (label && label.textContent !== name) label.textContent = name;
     button.title = ccPrefersChinese() ? `快速切换角色卡：${name}` : `Quick switch character: ${name}`;
     if (characterMenu?.isConnected) positionCharacterMenu(characterMenu, button);
-  }
-
-  function refreshWelcomeOpenChat(row, showSwitcher) {
-    let action = row.querySelector(':scope > .' + WELCOME_OPEN_CHAT_CLASS);
-    const pending = pendingWelcomeCharacter;
-    if (!showSwitcher || !pending || !hostDocument.body.classList.contains(WELCOME_CLASS) || !isWelcomeTarget(pending)) {
-      action?.remove();
-      return;
-    }
-    if (!action) {
-      action = hostDocument.createElement('button');
-      action.type = 'button';
-      action.className = WELCOME_OPEN_CHAT_CLASS;
-      action.addEventListener('click', () => startWelcomeConversation(pendingWelcomeCharacter));
-      row.append(action);
-    }
-    const label = ccPrefersChinese() ? '打开新对话' : 'Open new chat';
-    if (action.textContent !== label) action.textContent = label;
-    if (action.disabled !== welcomeChatInFlight) action.disabled = welcomeChatInFlight;
   }
 
   function dismissCharacterMenu(event) {

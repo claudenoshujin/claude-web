@@ -1081,6 +1081,16 @@ html[data-cw-v4] body #top-settings-holder .cw-v4-panel .cw-v4-row, html[data-cw
    隐藏的角色编辑面板；只设 visibility:hidden 仍会为其显隐操作反复计算样式。
    openDrawer 出现后此规则自动退出，打开页面恢复正常渲染。 */
 @media(max-width:700px){html[data-cw-v4] body #top-settings-holder>.drawer>.drawer-content.cw-v4-panel:not(.openDrawer){visibility:hidden!important;content-visibility:hidden!important;transition:none!important}}
+/* Keep just the settled, closed phone preset drawer boxless, like ST. An open
+   native drawer wins immediately; keep the original presentation during the
+   rail slide, pinned state, and when a preset or native sheet is active. */
+@media(max-width:700px){
+  html[data-cw-v4][data-claude-layout="mobile"]:not([data-cw-push],.cwp-editing,[data-cw-sheet],[data-cw-sheet-anim])
+  body:not([data-clawd-menu],.clawd-tauritavern-host) #top-settings-holder > #ai-config-button.drawer >
+  #left-nav-panel.cw-v4-panel.closedDrawer:not(.openDrawer,.pinnedOpen,.closing,[data-cw-closing],[data-cw-rail-panel-ready]){
+    display:none!important;
+  }
+}
 /* 2.0.203 手机侧栏改成推开式（Lulu 2026-09-30，照 Claude 手机版）：侧栏固定在左边不动，移动的是页面。
    打开：页面（聊天区 #sheld 连同输入框、顶栏、≡ 和临时聊天按钮；设置页的面板和 .cw-v4-shell 顶栏）往右推开一个侧栏宽，
    露出底下的侧栏；收起：页面滑回盖住侧栏。页面不压暗，只在左边缘带一道阴影。
@@ -3984,8 +3994,8 @@ html[data-cw-v4][data-claude-ui="web"] body #chat > .mes:has(#curEditTextarea) .
 }
 
 /* Keep the wrapper's native message stats when enabled; hide the empty avatar slot. */
-html[data-cw-v4]:is([data-claude-avatars="off"],:has(body.hideChatAvatars)) body:not(.clawd-welcome) #chat>.mes[is_user]>.mesAvatarWrapper>.avatar{display:none!important}
-html[data-cw-v4]:is([data-claude-avatars="off"],:has(body.hideChatAvatars)) body.no-mesIDDisplay.no-timer.no-tokenCount:not(.clawd-welcome) #chat>.mes[is_user]>.mesAvatarWrapper{display:none!important}
+html[data-cw-v4] :is(html[data-claude-avatars="off"] body,body.hideChatAvatars):not(.clawd-welcome) #chat>.mes[is_user]>.mesAvatarWrapper>.avatar{display:none!important}
+html[data-cw-v4] :is(html[data-claude-avatars="off"] body,body.hideChatAvatars).no-mesIDDisplay.no-timer.no-tokenCount:not(.clawd-welcome) #chat>.mes[is_user]>.mesAvatarWrapper{display:none!important}
 
 /* Mixed HTML messages retain their embedded layout. Scope the override to ordinary prose. */
 html[data-cw-v4][data-cw-reading-spacing][data-claude-layout] body:not(.clawd-welcome) #chat>.mes[is_system="false"]:is([is_user="true"],[is_user="false"])>.mes_block>.mes_text:not([style]):not(:has(> :not(:is(a,em,strong,b,i,u,s,del,sup,sub,br,wbr,code,mark,q,span:not([class],[style],[id]))))),

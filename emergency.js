@@ -2,7 +2,7 @@
 const RESTORE_KEY = 'claude-integrated-theme-restore:v2';
 const FILE_NAME = 'claude-web-safety-state-v1.json';
 const FILE_URL = '/user/files/' + FILE_NAME;
-const VERSION = '2.0.184';
+const VERSION = '2.0.185';
 const ROOT_URL = new URL('./', import.meta.url).href;
 function installedName() {
   const match = decodeURIComponent(new URL(ROOT_URL).pathname).match(/\/scripts\/extensions\/third-party\/([^/]+)\/$/);
@@ -28,6 +28,7 @@ export async function installSafety() {
   if (window.__claudeSafety) return window.__claudeSafety;
   let state = null, writePending = false, operation = 0, message = '', nativeThemePending = false, nativeThemeRestore = null;
   let panel, status, host, busy = '', removal = null;
+  let recoveryHost, recoveryButton, recoveryStatus;
   let localStorageFull = false;
   function syncBusy() {
     for (const button of host?.shadowRoot?.querySelectorAll('button') || []) {
@@ -37,6 +38,8 @@ export async function installSafety() {
     const toggle = document.getElementById('claude-web-enabled');
     if (toggle) toggle.disabled = !!busy || !!removal?.confirmed;
     host?.setAttribute('aria-busy', String(!!busy));
+    if (recoveryButton) recoveryButton.disabled = !!busy || !!removal?.confirmed;
+    recoveryHost?.setAttribute('aria-busy', String(!!busy));
   }
   async function run(label, task) {
     if (busy) { notify('正在' + busy + '，请等待当前操作结束。'); return false; }
@@ -54,6 +57,7 @@ export async function installSafety() {
     if (text !== message) console.warn('[Claude Web] ' + text);
     message = text;
     if (status) status.textContent = text;
+    if (recoveryStatus?.textContent) recoveryStatus.textContent = text;
   };
   async function boundedFetch(url, options = {}) {
     const controller = new AbortController(); let timer;
@@ -104,6 +108,7 @@ export async function installSafety() {
       local('claude-web:enabled', enabled ? 'on' : 'off');
       if (enabled) { try { sessionStorage.removeItem('claude-web:soft-off'); } catch {} }
       if (restore) local(RESTORE_KEY, JSON.stringify(restore));
+      syncRecoveryEntry();
       return actual;
     });
     const release=()=>{writePending=false;};work.then(release,release);
@@ -240,6 +245,7 @@ export async function installSafety() {
       }
       }
       current(token);
+      syncRecoveryEntry();
       // Only record this after native discovery confirmed this exact install is
       // gone. If cleanup fails, loading the same name again proves a reinstall.
       if (state?.removed?.fullName !== removal.fullName) await persist(false, null, {fullName:removal.fullName});
@@ -254,6 +260,34 @@ export async function installSafety() {
       notify('Claude Web 已卸载，主题和设置残留已清理。');
       location.reload();
     } catch(error) { notify(removal?.confirmed ? '扩展已卸载，剩余清理未完成：'+error.message+'。请保持本页，点击“重试剩余清理”；若已刷新，可重新安装同一 CW。' : '卸载／清理未全部完成：'+error.message+(state?.enabled===false?'。CW 已停用，可稍后重试。':'。本页已停止，跨重启停用未确认，请通过原生扩展管理停用 CW。')); }
+  }
+
+  // The native extensions drawer can exist but be inaccessible in a host
+  // WebView. Keep just the re-enable action outside it after a confirmed off.
+  function syncRecoveryEntry() {
+    if (state?.enabled !== false || nativeThemePending || state.nativeThemePending || state.removed || removal?.confirmed) {
+      recoveryHost?.remove();
+      recoveryHost = recoveryButton = recoveryStatus = null;
+      return;
+    }
+    if (!document.body) return;
+    if (!recoveryHost) {
+      recoveryHost = document.createElement('div');
+      recoveryHost.id = 'claude-web-reenable';
+      // Keep clear of the mobile composer and software keyboard. The shadow
+      // contents do not rely on CW styles (the main modules are not loaded).
+      recoveryHost.style.cssText = 'position:fixed!important;display:block!important;top:56px!important;top:calc(56px + env(safe-area-inset-top, 0px))!important;right:12px!important;right:max(12px, env(safe-area-inset-right, 0px))!important;z-index:4050!important;max-width:min(300px, calc(100% - 24px))!important;pointer-events:none!important;margin:0!important;';
+      const shadow = recoveryHost.attachShadow({mode:'open'});
+      shadow.innerHTML = `<style>:host{color-scheme:light dark}button,p{box-sizing:border-box;color:CanvasText;background:Canvas;font:14px/1.4 system-ui;border:1px solid GrayText}button{display:block;margin-left:auto;min-height:44px;padding:6px 12px;border-radius:22px;cursor:pointer;pointer-events:auto}button:focus-visible{outline:2px solid Highlight;outline-offset:2px}button:disabled{opacity:.65;cursor:default}p{margin:4px 0 0;padding:6px 10px;border-radius:8px;overflow-wrap:anywhere}p:empty{display:none}</style><button type="button">重新启用 CW</button><p role="status"></p>`;
+      recoveryButton = shadow.querySelector('button');
+      recoveryStatus = shadow.querySelector('[role=status]');
+      recoveryButton.onclick = () => {
+        recoveryStatus.textContent = '正在启用 CW…';
+        void api.enable();
+      };
+    }
+    if (recoveryHost.parentElement !== document.body) document.body.append(recoveryHost);
+    syncBusy();
   }
   function mount() {
     if (!document.body || host) return;
@@ -278,10 +312,12 @@ export async function installSafety() {
       host.style.overflowY = parent ? '' : 'auto';
       host.style.zIndex = parent ? '' : '2147483647';
       if (host.parentElement !== target && !host.contains(target)) target.append(host);
+      if (recoveryHost && recoveryHost.parentElement !== document.body) document.body.append(recoveryHost);
     };
     place();
     syncBusy();
     new MutationObserver(place).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+    syncRecoveryEntry();
   }
   const api = {get state(){return state}, get busy(){return busy}, get removal(){return removal},
     persist(...args) { if(busy) return Promise.reject(new Error('安全操作正在进行，请稍后重试')); return run('保存安全状态',()=>persist(...args)); },
@@ -329,6 +365,7 @@ export async function installSafety() {
           await persist(true,target);
         }
         local('claude-web:enabled',enabled?'on':'off');
+        syncRecoveryEntry();
         if (!enabled) {document.documentElement.dataset.claudeEnabled='off'; notify('Claude Web 内部开关已关闭。扩展列表的勾选不代表主题已启用，可点击“重新启用 CW”恢复正常菜单。'); if(state?.restore || readLocal(RESTORE_KEY)) void api.recover();}
         return enabled;
       } catch(error) {document.documentElement.dataset.claudeEnabled='off';notify('安全状态读取失败，本次已暂停加载 CW：'+error.message+'。刷新可重试，或通过原生管理停用 CW。');return false;}

@@ -1,16 +1,16 @@
-import { createBackgroundFilters } from './background-filters.js?v=2.0.184';
-import { createTTPanelRuntime } from './official-tt-panel-runtime.js?v=2.0.184';
-import { dropAfter, clearDropLine, showDropLine, guardSortDrag } from './settings-drop-target.js?v=2.0.184';
-import { watchTokens, tokenText } from './token-count.js?v=2.0.184';
-import { createSettingsScale } from './settings-scale.js?v=2.0.184';
-import { createFontWeightControl } from './font-weight.js?v=2.0.184';
-import { preferencesFor } from './preferences.js?v=2.0.184';
-import { officialIcons } from './official-icons.js?v=2.0.184';
-import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.184';
-import { retainRangeCounter } from './official-extension-settings.js?v=2.0.184';
-import { tr } from './official-i18n.js?v=2.0.184';
-import { normalizeSettingsSections } from './settings-sections.js?v=2.0.184';
-import { installDisplayState } from './display-state.js?v=2.0.184';
+import { createBackgroundFilters } from './background-filters.js?v=2.0.185';
+import { createTTPanelRuntime } from './official-tt-panel-runtime.js?v=2.0.185';
+import { dropAfter, clearDropLine, showDropLine, guardSortDrag } from './settings-drop-target.js?v=2.0.185';
+import { watchTokens, tokenText } from './token-count.js?v=2.0.185';
+import { createSettingsScale } from './settings-scale.js?v=2.0.185';
+import { createFontWeightControl } from './font-weight.js?v=2.0.185';
+import { preferencesFor } from './preferences.js?v=2.0.185';
+import { officialIcons } from './official-icons.js?v=2.0.185';
+import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.185';
+import { retainRangeCounter } from './official-extension-settings.js?v=2.0.185';
+import { tr } from './official-i18n.js?v=2.0.185';
+import { normalizeSettingsSections } from './settings-sections.js?v=2.0.185';
+import { installDisplayState } from './display-state.js?v=2.0.185';
 /* Live adaptation of design-v4. Native drawers stay beneath their toggles:
  * ST resolves toggle.parent().find('.drawer-content'), and plugins delegate to
  * their original containers. Never import the preview's snapshots or fake data.
@@ -1238,6 +1238,50 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
   }
   // S04: one scrollHeight measurement at most per scheduled frame.
   let composerFrame=0,composerSignature='',composerArea=null;
+  let composerMeasure=null, composerMeasureKey='';
+  const composerMeasurementProps = [
+    'width','box-sizing','font-family','font-size','font-style','font-weight','font-stretch','font-kerning',
+    'font-feature-settings','font-variant','font-variation-settings','font-optical-sizing','line-height',
+    'letter-spacing','word-spacing','white-space','overflow-wrap','word-break','tab-size','text-indent',
+    'text-transform','direction','padding-top','padding-bottom','padding-left','padding-right',
+    'border-top-width','border-right-width','border-bottom-width','border-left-width',
+    'border-top-style','border-right-style','border-bottom-style','border-left-style',
+    'scrollbar-width','scrollbar-gutter','overflow-x','overflow-y',
+  ];
+  function measureComposer(area, css) {
+    if (win.CSS?.supports('contain', 'layout style paint') && css.writingMode === 'horizontal-tb'
+      && Number.parseFloat(css.width) > 0) {
+      // Use an off-screen, layout-contained textarea. Zeroing the real
+      // composer size on each keystroke forces the entire chat to reflow.
+      const values = composerMeasurementProps.map(key => css.getPropertyValue(key));
+      const key = [area.wrap, ...values].join('|');
+      if (!composerMeasure) {
+        composerMeasure = doc.createElement('textarea');
+        composerMeasure.setAttribute('aria-hidden','true');
+        composerMeasure.setAttribute('inert','');
+        composerMeasure.tabIndex = -1;
+        for (const [k,v] of Object.entries({
+          position:'fixed', left:'-10000px', top:'0', display:'block', visibility:'hidden', margin:'0', height:'0',
+          'min-height':'0', 'max-height':'none', 'min-width':'0', 'max-width':'none', contain:'layout style paint',
+          'pointer-events':'none', resize:'none', transform:'none',
+        })) composerMeasure.style.setProperty(k,v,'important');
+        doc.body.append(composerMeasure);
+      }
+      if (key !== composerMeasureKey) {
+        composerMeasureKey = key;
+        composerMeasure.wrap = area.wrap;
+        composerMeasurementProps.forEach((k,i) => composerMeasure.style.setProperty(k,values[i],'important'));
+      }
+      composerMeasure.value = area.value;
+      return composerMeasure.scrollHeight;
+    }
+    // Older hosts without layout containment retain the original measurement.
+    const old=['height','min-height'].map(k=>[k,area.style.getPropertyValue(k),area.style.getPropertyPriority(k)]);
+    area.style.setProperty('height','0px','important');area.style.setProperty('min-height','0px','important');
+    const needed=area.scrollHeight;
+    for(const [k,v,priority] of old){if(v)area.style.setProperty(k,v,priority);else area.style.removeProperty(k);}
+    return needed;
+  }
   function clearComposerSizing(){root.removeAttribute('data-cw-composer-sized');root.style.removeProperty('--cw-composer-height');}
   function syncComposerLines(force=false){
     const phone=mobile(),fallback=phone?2:1,max=phone?6:8;
@@ -1254,19 +1298,16 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     if(!area||inactive||!area.value&&lines===fallback){clearComposerSizing();return;}
     composerFrame=win.requestAnimationFrame(()=>{
       composerFrame=0;if(destroyed||!area.isConnected)return;
-      root.setAttribute('data-cw-composer-sized','');
+      if (!root.hasAttribute('data-cw-composer-sized')) root.setAttribute('data-cw-composer-sized','');
       const css=win.getComputedStyle(area),lh=parseFloat(css.lineHeight)||parseFloat(css.fontSize)*1.5;
       const padding=parseFloat(css.paddingTop)+parseFloat(css.paddingBottom),border=parseFloat(css.borderTopWidth)+parseFloat(css.borderBottomWidth);
-      const old=['height','min-height'].map(k=>[k,area.style.getPropertyValue(k),area.style.getPropertyPriority(k)]);
-      area.style.setProperty('height','0px','important');area.style.setProperty('min-height','0px','important');
-      const needed=area.scrollHeight+border;
-      for(const [k,v,priority] of old){if(v)area.style.setProperty(k,v,priority);else area.style.removeProperty(k);}
+      const needed=measureComposer(area,css)+border;
       const min=lines*lh+padding+border,limit=Math.max(lines,phone?6:10)*lh+padding+border;
       const value=Math.ceil(Math.max(min,Math.min(limit,needed)))+'px';
       if(root.style.getPropertyValue('--cw-composer-height')!==value)root.style.setProperty('--cw-composer-height',value);
     });
   }
-  disposers.push(()=>{if(composerFrame)win.cancelAnimationFrame(composerFrame);clearComposerSizing();root.removeAttribute('data-cw-composer-lines');});
+  disposers.push(()=>{if(composerFrame)win.cancelAnimationFrame(composerFrame);composerMeasure?.remove();clearComposerSizing();root.removeAttribute('data-cw-composer-lines');});
 
   // S05: stable native IDs; only presentation is reordered, native nodes stay put.
   const railMoreDefaults=new Set(['advanced-formatting-button','user-settings-button','backgrounds-button','extensions-settings-button']);
