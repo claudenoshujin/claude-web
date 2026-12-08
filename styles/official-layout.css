@@ -1,9 +1,16 @@
 /* 层顺序：cw-settings-v2d 排在 spec 前面，!important 时压过 spec / round3 / unified（见 settings-v2d.css 开头）。 */
 @layer cw-settings-visibility,cw-settings-v2d;
-@import url('./settings-unified.css?v=2.0.183');
-@import url('./settings-v2d.css?v=2.0.183');
+@import url('./settings-unified.css?v=2.0.184');
+@import url('./settings-v2d.css?v=2.0.184');
 /* Mobile: keep a fixed element in a message from making the root touch-scrollable. */
 html[data-cw-v4][data-claude-layout="mobile"]{overflow-y:hidden!important}
+
+/* Tavern Helper's script editor defaults to 500px. Keep its form inside the mobile viewport. */
+html[data-cw-v4][data-claude-layout="mobile"] .TH-popup .popup[role="dialog"]:has(.TH-script-editor-container) {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: calc(100vw - 2em) !important;
+}
 /* Keep message fixed elements anchored to the viewport, not a scrollable root. */
 html[data-cw-v4]:is([data-claude-layout="mobile"],[data-claude-layout="pc"]){
   -webkit-transform:none!important;
