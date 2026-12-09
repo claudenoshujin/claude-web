@@ -120,7 +120,7 @@ export function createMorePages(h) {
     if(info.textContent!==value)info.textContent=value;
     if(info.title!==value)info.title=value;
   }
-  return {sync(panel){if(panel.id==='right-nav-panel')characters(panel);if(panel.id==='Backgrounds')backgrounds(panel);if(panel.id==='rm_api_block')api(panel);
+  return {syncCharacterView(panel,view){if(view.id==='rm_characters_block')characters(panel);firstHeading(panel,view);},sync(panel){if(panel.id==='right-nav-panel')characters(panel);if(panel.id==='Backgrounds')backgrounds(panel);if(panel.id==='rm_api_block')api(panel);
     firstHeading(panel);
   }};
   // checkVisibility() forces a full style recalc. During sync the drawer is still
@@ -128,10 +128,10 @@ export function createMorePages(h) {
   // everything again. A ResizeObserver's first callback runs in this same frame
   // after style and layout are clean and before paint: the read is cheap and no
   // frame is painted without the class.
-  function firstHeading(panel){
+  function firstHeading(panel,view=panel){
     if(firstFrames.has(panel))return;
     const check=()=>{firstFrames.delete(panel);if(!panel.isConnected||!doc.documentElement.hasAttribute('data-cw-settings-unified'))return;
-      const heading=[...panel.querySelectorAll('.cw-v4-section>h2')].find(n=>n.checkVisibility());
+      const heading=[...view.querySelectorAll('.cw-v4-section>h2')].find(n=>n.checkVisibility());
       for(const old of panel.querySelectorAll('.cwr-first-heading'))if(old!==heading){old.classList.remove('cwr-first-heading');old.parentElement?.classList.remove('cwr-first-section');}
       if(heading&&!heading.classList.contains('cwr-first-heading')){heading.classList.add('cwr-first-heading');const sec=heading.parentElement;sec.classList.add('cwr-first-section');const hs=state(heading);if(!hs.firstHeading){hs.firstHeading=true;cleanup(hs,()=>{heading.classList.remove('cwr-first-heading');sec.classList.remove('cwr-first-section');});}}
     };

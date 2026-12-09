@@ -3572,7 +3572,7 @@ html body.claude-generation-active #rightSendForm #send_but {
   box-shadow:none !important;
 }
 html body #rightSendForm #mes_stop > *,
-html body.claude-generation-active #rightSendForm #send_but > * { display:none !important; }
+html body #rightSendForm #send_but[data-cw-send-children-busy] > * { display:none !important; }
 html body #rightSendForm #mes_stop::before,
 html body.claude-generation-active #rightSendForm #send_but::before {
   content:'' !important;
@@ -4417,8 +4417,8 @@ html body.claude-generation-active #rightSendForm #send_but::after {
   html body:not(.clawd-welcome) #chat {
     /* 冻结的根变量，不直接吃 100dvh（理由见上方 #sheld 注释）。 */
     min-height:calc(var(--cl-mobile-viewport-height, 100dvh) - var(--cl-mobile-top)) !important;
-    padding:10px 12px calc(var(--cl-mobile-composer-height, calc(132px + env(safe-area-inset-bottom, 0px))) + 36px) !important;
-    scroll-padding-bottom:calc(var(--cl-mobile-composer-height, calc(132px + env(safe-area-inset-bottom, 0px))) + 36px) !important;
+    padding:10px 12px calc(var(--cw3-mobile-composer-height-local-v1, calc(132px + env(safe-area-inset-bottom, 0px))) + 36px) !important;
+    scroll-padding-bottom:calc(var(--cw3-mobile-composer-height-local-v1, calc(132px + env(safe-area-inset-bottom, 0px))) + 36px) !important;
     overflow-x:hidden !important;
   }
   /* 屏外 content-visibility containment 已撤除（2026-07 真机回归结论）：
@@ -4586,7 +4586,7 @@ html body.claude-generation-active #rightSendForm #send_but::after {
      就被压制并交还给酒馆隐藏。 */
   html body.claude-generation-active:not(.clawd-welcome) #chat .typing_indicator {
     position:fixed !important;
-    inset:auto auto calc(var(--cl-mobile-composer-height, calc(130px + env(safe-area-inset-bottom, 0px))) + 22px) 18px !important;
+    inset:auto auto calc(var(--cw3-mobile-composer-height-local-v1, calc(130px + env(safe-area-inset-bottom, 0px))) + 22px) 18px !important;
     z-index:119 !important;
     box-sizing:border-box !important;
     display:flex !important;
@@ -5054,17 +5054,17 @@ html body #form_sheld {
     height:calc(
       var(--cl-mobile-chat-viewport-height, var(--cl-mobile-viewport-height, 100dvh))
       - var(--cl-mobile-top)
-      - var(--cl-mobile-composer-height, 132px)
+      - var(--cw3-mobile-composer-height-local-v1, 132px)
     ) !important;
     min-height:calc(
       var(--cl-mobile-chat-viewport-height, var(--cl-mobile-viewport-height, 100dvh))
       - var(--cl-mobile-top)
-      - var(--cl-mobile-composer-height, 132px)
+      - var(--cw3-mobile-composer-height-local-v1, 132px)
     ) !important;
     max-height:calc(
       var(--cl-mobile-chat-viewport-height, var(--cl-mobile-viewport-height, 100dvh))
       - var(--cl-mobile-top)
-      - var(--cl-mobile-composer-height, 132px)
+      - var(--cw3-mobile-composer-height-local-v1, 132px)
     ) !important;
     padding-bottom:36px !important;
     scroll-padding-bottom:36px !important;
@@ -5705,3 +5705,5 @@ html[data-claude-ui="classic"] body #form_sheld #leftSendForm #options_button{or
 html[data-claude-ui="classic"] body #form_sheld #leftSendForm #extensionsMenuButton{display:grid!important;place-items:center!important;order:1!important}
 html[data-claude-ui="classic"] body.clawd-welcome #form_sheld #leftSendForm #extensionsMenuButton{width:36px!important;min-width:36px!important;height:36px!important;margin:0!important;padding:0!important;border-radius:var(--cw-radius-circle)!important;color:var(--cw-text-body)!important;background:var(--cw-surface-input)!important;font-size:0!important}
 html[data-claude-ui="classic"] body #form_sheld #leftSendForm #extensionsMenuButton::before{content:""!important;mask:none!important;-webkit-mask:none!important;background:transparent!important;font-family:"Font Awesome 6 Free"!important;font-weight:900!important;font-size:18px!important;line-height:20px!important;color:inherit!important;text-align:center!important;width:20px!important;height:20px!important}
+
+@property --cw3-mobile-composer-height-local-v1 { syntax: "*"; inherits: false; }

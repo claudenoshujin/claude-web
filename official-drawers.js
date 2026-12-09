@@ -1,5 +1,5 @@
 import { watchTokens, tokenText } from './token-count.js?v=2.0.186';
-import { createMorePages } from './settings-more-pages.js?v=2.0.186';
+import { createMorePages } from './settings-more-pages.js?v=2.0.188';
 import { createV2dPages } from './settings-v2d.js?v=2.0.186';
 import { createPresetManagerPage } from './official-preset-manager.js?v=2.0.186';
 import { createInterfaceRefinements } from './official-interface-refinements.js?v=2.0.186';
@@ -21,7 +21,7 @@ export function actionLabel(node,t){
   for(const [key,cn,en] of [['delete','删除','Delete'],['restore','恢复默认','Restore defaults'],['rename','改名','Rename'],['import','导入','Import'],['export','导出','Export'],['new','另存为新的','Save as new'],['create','新建','Create'],['edit','编辑','Edit'],['update','保存','Save']])if(node.id?.includes(key)||[...node.attributes].some(a=>a.name===`data-preset-manager-${key}`))return t(cn,en);
   return (node.getAttribute('aria-label')||node.title||node.textContent||'').trim().split(/[\n.。]/)[0].slice(0,32);
 }
-export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSettings,openSelMenu,mountNativeSegment,bindRowMenu,rememberTTMove=()=>{}}) {
+export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSettings,openSelMenu,mountNativeSegment,bindRowMenu,rememberTTMove=()=>{}, viewportPhone=()=>win.innerWidth<=700, scheduleCharacter=()=>{}}) {
   const doc=win.document, states=new Map();
   const extensionSettings=createExtensionSettings({win,t,L,make,button,icon,openEditor});
   const extensionPanel=createExtensionPanel({win,t,make,button,icon,settings:extensionSettings,openEditor,closeSettings});
@@ -397,31 +397,35 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
    * 只点酒馆原来的按钮、用 openEditor 打开原来的输入框，不搬原生节点。电脑那几个小节在手机上收成 1px（.cw-v4-desk-only），
    * 不用 display:none——openEditor 的弹窗挂在原处旁边，祖先 display:none 弹窗就画不出来。
    * 值在每次 mount（sync）时按酒馆的状态重画，只在变了才写。 */
-  const paints=[];
+  // Native controls remain authoritative. Paint callbacks belong to one view,
+  // rather than a registry replayed by every settings-page render.
+  const paintOwners=new Set();
+  function onPaint(s,fn){(s.paints??=[]).push(fn);paintOwners.add(s);}
+  let characterContext;
+  function paintView(root){for(const s of paintOwners)if(root.contains(s.root))for(const fn of s.paints)fn();}
   const setText=(n,v)=>{if(n.textContent!==v)n.textContent=v;};
   const setFlag=(n,c,on)=>{if(n.classList.contains(c)!==!!on)n.classList.toggle(c,!!on);};
   function pfSec(host,title,cls=''){const sec=section(host,title);sec.classList.add('cw-v4-phone-only','cw-v4-pf');if(cls)sec.classList.add(...cls.split(' '));return sec;}
   function pfBtn(cls,fn,key){const b=make('button','cw-v4-pf-row '+cls);b.type='button';if(key)b.dataset.for=key;b.addEventListener('click',e=>{e.stopPropagation();fn();});return b;}
   // 字段：read() 返回 [值, 是否灰]。
-  function pfField(sec,label,fn,read,key){
+  function pfField(s,sec,label,fn,read,key){
     const b=pfBtn('cw-v4-pf-field',fn,key),v=make('span','cw-v4-pf-value');b.append(make('span','cw-v4-pf-label',L(label)),v);sec.append(b);
-    paints.push(()=>{const [text,dim]=read();setText(v,text);setFlag(v,'cw-v4-pf-dim',dim);});return b;
+    onPaint(s,()=>{const [text,dim]=read();setText(v,text);setFlag(v,'cw-v4-pf-dim',dim);});return b;
   }
-  function pfText(host,label,read,fn,key){
+  function pfText(s,host,label,read,fn,key){
     const sec=pfSec(host,label,'cw-v4-pf-textsec'),b=pfBtn('cw-v4-pf-text',fn,key);sec.append(b);
-    paints.push(()=>{const v=(read()||'').replace(/\s+/g,' ').trim();setText(b,v||L('（空）'));setFlag(b,'cw-v4-pf-dim',!v);});return sec;
+    onPaint(s,()=>{const v=(read()||'').replace(/\s+/g,' ').trim();setText(b,v||L('（空）'));setFlag(b,'cw-v4-pf-dim',!v);});return sec;
   }
   function pfFoot(host,cls=''){const f=make('div','cw-v4-pf-foot cw-v4-phone-only'+(cls?' '+cls:''));host.append(f);return f;}
   function pfAction(host,label,fn,cls=''){const sec=pfSec(host,'',cls);sec.append(pfBtn('cw-v4-pf-blue',fn));sec.lastChild.textContent=L(label);return sec;}
-  function pfSwitch(host,label,read,fn,cls=''){
+  function pfSwitch(s,host,label,read,fn,cls=''){
     const sec=pfSec(host,'',cls),b=pfBtn('cw-v4-pf-switchrow',fn),k=make('span','cw-v4-pf-switch');b.setAttribute('role','switch');b.append(make('span','cw-v4-pf-label2',L(label)),k);sec.append(b);
-    paints.push(()=>{const on=!!read();if(b.getAttribute('aria-checked')!==String(on))b.setAttribute('aria-checked',String(on));});return sec;
+    onPaint(s,()=>{const on=!!read();if(b.getAttribute('aria-checked')!==String(on))b.setAttribute('aria-checked',String(on));});return sec;
   }
   function pfDelete(host,label,fn,cls=''){const sec=pfSec(host,'','cw-v4-pf-delsec'+(cls?' '+cls:'')),b=pfBtn('cw-v4-pf-del',fn);b.append(icon('trash'),make('span','',L(label)));sec.append(b);return sec;}
   const tagNames=box=>[...(box?.querySelectorAll('.tag .tag_name')||[])].map(n=>n.textContent.trim()).filter(Boolean);
-  // 当前角色的数据（世界书名、备选开场白数）：getContext 每次都新建对象，限 1 秒读一次。
-  let ctxCache={at:0,ctx:null};
-  function ctxNow(){const now=Date.now();if(now-ctxCache.at>=1000)ctxCache={at:now,ctx:win.SillyTavern?.getContext?.()||null};return ctxCache.ctx;}
+  // Read live native context once for each active-view paint.
+  function ctxNow(){return characterContext??win.SillyTavern?.getContext?.()??null;}
   const charData=()=>{const c=ctxNow();return c?.characters?.[c?.characterId]?.data||null;};
   // 标签：openEditor 临时把酒馆的标签框（搜索 + 标签块）搬进弹出页，关了搬回。
   const openTags=box=>{if(box)openEditor(box,t('标签','Tags'));};
@@ -490,11 +494,11 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
     hero.append(button(t('更换头像','Edit photo'),e=>{e.stopPropagation();avatarLabel?.click();},'cw-v4-pf-pill cw-v4-phone-only'));
     const gfav=get('group_favorite_button'),gtags=get('group_tags_div');
     const ptags=pfSec(page,'','cw-v4-pf-gtags');
-    pfField(ptags,'标签',()=>openTags(gtags),()=>{const n=tagNames(gtags);return [n.join('、')||L('无'),!n.length];},'gtags');
+    pfField(s,ptags,'标签',()=>openTags(gtags),()=>{const n=tagNames(gtags);return [n.join('、')||L('无'),!n.length];},'gtags');
     const lore=root.querySelector('#group-metadata-controls .chat_lorebook_button');
-    pfField(ptags,'聊天世界书',()=>lore?.click(),()=>{const w=ctxNow()?.chatMetadata?.world_info;return [w||L('未设置'),!w];},'glore').classList.add('cw-v4-pf-existing');
+    pfField(s,ptags,'聊天世界书',()=>lore?.click(),()=>{const w=ctxNow()?.chatMetadata?.world_info;return [w||L('未设置'),!w];},'glore').classList.add('cw-v4-pf-existing');
     pfAction(page,'开始聊天',()=>closeSettings?.(),'cw-v4-pf-gap cw-v4-pf-existing');
-    pfSwitch(page,'收藏',()=>gfav?.classList.contains('fav_on'),()=>gfav?.click(),'cw-v4-pf-existing');
+    pfSwitch(s,page,'收藏',()=>gfav?.classList.contains('fav_on'),()=>gfav?.click(),'cw-v4-pf-existing');
     move(s,get('rm_button_back_from_group'),park);move(s,get('groupCurrentMemberPopoutButton'),park);
     const basic=section(page,'基本');basic.classList.add('cw-v4-desk-only','cw-v4-after-hero');
     row(s,basic,'聊天世界书','只对这个群聊生效',[act(s,root.querySelector('#group-metadata-controls .chat_lorebook_button'),'设置')]);
@@ -560,28 +564,28 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
   function phoneCharTop(s,host,form){
     const h2=doc.querySelector('#rm_button_selected_ch h2'),fav=get('favorite_button'),tags=get('tags_div'),world=get('world_button');
     const sec=pfSec(host,'','cw-v4-pf-first');
-    pfField(sec,'名字',()=>pickOption('renameCharButton'),()=>[(h2?.textContent||'').trim(),false],'name').classList.add('cw-v4-pf-existing');
-    pfField(sec,'标签',()=>openTags(tags),()=>{const n=tagNames(tags);return [n.join('、')||L('无'),!n.length];},'tags');
-    pfField(sec,'角色世界书',()=>world?.click(),()=>{const w=charData()?.extensions?.world;return [w||L('未绑定'),!w];},'world');
+    pfField(s,sec,'名字',()=>pickOption('renameCharButton'),()=>[(h2?.textContent||'').trim(),false],'name').classList.add('cw-v4-pf-existing');
+    pfField(s,sec,'标签',()=>openTags(tags),()=>{const n=tagNames(tags);return [n.join('、')||L('无'),!n.length];},'tags');
+    pfField(s,sec,'角色世界书',()=>world?.click(),()=>{const w=charData()?.extensions?.world;return [w||L('未绑定'),!w];},'world');
     // 161 后（yam.0766）：单人聊天也接出原生的「聊天世界书」（群聊早有）。新建角色时藏（pf-existing）。
     const clore=form.querySelector('.chat_lorebook_button');
-    if(clore){const f=pfField(sec,'聊天世界书',()=>linkChatLore(clore),chatLore,'clore');f.classList.add('cw-v4-pf-existing');f.title=L('只对当前这段聊天生效');}
-    const tok=pfFoot(host,'cw-v4-pf-existing');paints.push(()=>setText(tok,(get('result_info_text')?.textContent||'').replace(/\s+/g,' ').trim()));
+    if(clore){const f=pfField(s,sec,'聊天世界书',()=>linkChatLore(clore),chatLore,'clore');f.classList.add('cw-v4-pf-existing');f.title=L('只对当前这段聊天生效');}
+    const tok=pfFoot(host,'cw-v4-pf-existing');onPaint(s,()=>setText(tok,(get('result_info_text')?.textContent||'').replace(/\s+/g,' ').trim()));
     pfAction(host,'开始聊天',()=>closeSettings?.(),'cw-v4-pf-gap cw-v4-pf-existing');
-    pfSwitch(host,'收藏',()=>fav?.classList.contains('fav_on'),()=>fav?.click(),'cw-v4-pf-existing');
+    pfSwitch(s,host,'收藏',()=>fav?.classList.contains('fav_on'),()=>fav?.click(),'cw-v4-pf-existing');
     const ed=(id,label)=>()=>{const ta=get(id);if(ta)openEditor(ta,L(label));};
-    pfText(host,'描述',()=>get('description_textarea')?.value,ed('description_textarea','描述'),'description_textarea').classList.add('cw-v4-pf-content');
-    pfText(host,'开场白',()=>get('firstmessage_textarea')?.value,ed('firstmessage_textarea','开场白'),'firstmessage_textarea');
+    pfText(s,host,'描述',()=>get('description_textarea')?.value,ed('description_textarea','描述'),'description_textarea').classList.add('cw-v4-pf-content');
+    pfText(s,host,'开场白',()=>get('firstmessage_textarea')?.value,ed('firstmessage_textarea','开场白'),'firstmessage_textarea');
     // 备选开场白：开场白卡片下面一行蓝字，点了开酒馆的备选开场白窗口。
     const altFoot=pfFoot(host),alt=button('',e=>{e.stopPropagation();form.querySelector('.open_alternate_greetings')?.click();},'cw-v4-pf-link');altFoot.append(alt);
-    paints.push(()=>{const n=charData()?.alternate_greetings?.length||0;setText(alt,n?t(`另有 ${n} 条备选开场白`,`${n} alternate greeting${n>1?'s':''}`):t('添加备选开场白','Add alternate greetings'));});
-    pfText(host,'高级定义',()=>t('性格摘要、场景、示例对话、作者注释','Personality, scenario, examples, author note'),()=>openAdvancedPhone(),'advanced');
-    pfText(host,'创作者注释',()=>get('creator_notes_textarea')?.value,()=>openAdvancedPhone(),'creator_notes');
+    onPaint(s,()=>{const n=charData()?.alternate_greetings?.length||0;setText(alt,n?t(`另有 ${n} 条备选开场白`,`${n} alternate greeting${n>1?'s':''}`):t('添加备选开场白','Add alternate greetings'));});
+    pfText(s,host,'高级定义',()=>t('性格摘要、场景、示例对话、作者注释','Personality, scenario, examples, author note'),()=>openAdvancedPhone(),'advanced');
+    pfText(s,host,'创作者注释',()=>get('creator_notes_textarea')?.value,()=>openAdvancedPhone(),'creator_notes');
   }
   function phoneManage(s,host){
     const sec=pfSec(host,'角色管理','cw-v4-phone-manage');
-    pfField(sec,'已绑定的用户角色',()=>get('char_connections_button')?.click(),()=>['',false],'connections');
-    pfField(sec,'角色设置覆盖',()=>pickOption('set_chat_character_settings'),()=>['',false],'overrides');
+    pfField(s,sec,'已绑定的用户角色',()=>get('char_connections_button')?.click(),()=>['',false],'connections');
+    pfField(s,sec,'角色设置覆盖',()=>pickOption('set_chat_character_settings'),()=>['',false],'overrides');
     const shown=new Set(['set_chat_character_settings','renameCharButton']);
     const more=make('details','cw-v4-more cw-v4-created cw-v4-phone-more'),sum=make('summary','',L('更多操作')),list=make('div','cw-v4-more-list');more.append(sum,list);
     const fill=()=>{list.replaceChildren();const d=get('char-management-dropdown');if(!d)return;
@@ -597,7 +601,7 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
   }
   /* 2.0.257 手机上点「高级定义」不弹酒馆的浮动面板，开手机弹出页：分组卡片，长文本一行（标题 + 预览，点进去全屏编辑），
    * 深度 / 身份是下拉，发言频率是滑杆。控件是从 #character_popup 临时搬来的原节点，关掉就搬回去，电脑照旧用面板。 */
-  const phoneWide=()=>win.innerWidth<=700||doc.documentElement.dataset.claudeLayout==='mobile';
+  const phoneWide=viewportPhone;
   function advancedPhone(s){
     const onClick=e=>{
       if(!(e.target instanceof win.Element)||!e.target.closest('#advanced_div')||!phoneWide())return;
@@ -627,7 +631,7 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
     }});
   }
 
-  function characterDetailV2e(parentState, body, form, hero) {
+  function characterDetailV2e(parentState, body, form, hero, ensureCreate) {
     let detail=null;
     const createLabel=get('create_button_label');
     if(!createLabel)return;
@@ -773,7 +777,7 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
       const display=section(right,'绑定与显示');
       display.classList.add('cw2-char-display');
       const personaLinks=linked(display,'已绑定的用户角色','',()=>{
-        const c=win.SillyTavern?.getContext?.(),avatar=c?.characters?.[c.characterId]?.avatar;
+        const c=ctxNow(),avatar=c?.characters?.[c.characterId]?.avatar;
         const count=Object.values(c?.powerUserSettings?.persona_descriptions||{}).filter(p=>p.connections?.some(conn=>conn.type==='character'&&conn.id===avatar)).length;
         return t(`${count} 个`,`${count} linked`);
       },()=>get('char_connections_button')?.click());
@@ -808,7 +812,7 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
       let roleSegment=null;
       if(role){
         row(s,note,'身份','',[role],'cw2-char-role');
-        roleSegment=mountNativeSegment(role);
+        roleSegment=mountNativeSegment(role,{observeOnly:true});
         if(roleSegment)cleanup(s,roleSegment.destroy);
       }
       const meta=section(b,'卡片信息');meta.classList.add('cw2-char-grow');
@@ -870,7 +874,6 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
         remove.prepend(popIcon('trash'));entries.append(remove);
       }
       more.addEventListener('toggle',()=>{if(more.open)fillMore();});
-      fillMore();
       heroActions.append(more);hero.append(heroActions);
       const layout=()=>{
         const target=phoneWide()?phoneHeader:heroActions;
@@ -896,7 +899,8 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
         setText(name,heading?.textContent?.trim()||'');setText(phoneName,name.textContent);
         for(const fn of fieldPaints)fn();
         const fav=get('favorite_button')?.classList.contains('fav_on');
-        star.setAttribute('aria-pressed',String(Boolean(fav)));
+        const pressed=String(Boolean(fav));
+        if(star.getAttribute('aria-pressed')!==pressed)star.setAttribute('aria-pressed',pressed);
         layout();
         const src=hero.querySelector('#avatar_div_div img')?.getAttribute('src')||'';
         if(avatar.getAttribute('src')!==src){avatar.setAttribute('src',src);portrait.setAttribute('src',src);}
@@ -904,29 +908,26 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
         const embeddedBook=charData()?.character_book;
         embedded.hidden=!book||book.disabled||book.hidden||book.style.display==='none'||!embeddedBook;
         for(const widget of [alt,charWorld,chatWorld,personaLinks])widget.paint();
-        roleSegment?.refresh();
       };
       detail={s,host,heroActions,paint,resetTitle:()=>{back.remove();phoneHeader.remove();hero.classList.remove('cw2-char-hero');}};
-      paint();
     }
 
     const sync=()=>{
       if(createLabel.style.display==='none'){
         if(!detail)mountDetail();
-        else detail.paint();
-      }else restoreDetail();
+        detail?.paint();
+      }else {restoreDetail();ensureCreate();}
     };
     const ctx=win.SillyTavern?.getContext?.();
     const opened=ctx?.eventTypes?.CHARACTER_EDITOR_OPENED;
     if(opened&&ctx.eventSource){
-      ctx.eventSource.on(opened,sync);
-      cleanup(parentState,()=>ctx.eventSource.removeListener(opened,sync));
+      ctx.eventSource.on(opened,scheduleCharacter);
+      cleanup(parentState,()=>ctx.eventSource.removeListener(opened,scheduleCharacter));
     }
-    const observer=new win.MutationObserver(sync);
+    const observer=new win.MutationObserver(scheduleCharacter);
     observer.observe(createLabel,{attributes:true,attributeFilter:['style']});
     cleanup(parentState,()=>{observer.disconnect();restoreDetail();});
-    paints.push(sync);
-    sync();
+    onPaint(parentState,sync);
   }
   /* ---------------- 角色卡 ---------------- */
   function characters(panel){const list=get('rm_characters_block');if(!list)return;const started=begin(list);if(!started)return;const {s,page}=started;
@@ -967,10 +968,10 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
     },'cw-v4-more-item cw2-char-mobile-import');
     mobileImport.prepend(popIcon('imp'));
     const syncImport=()=>{
-      if(phoneWide()&&importButton){if(!mobileImport.isConnected)menuList.append(mobileImport);}
+      if(phoneWide()&&importButton){if(mobileImport.parentElement!==menuList)menuList.append(mobileImport);}
       else mobileImport.remove();
     };
-    win.addEventListener('resize',syncImport);cleanup(s,()=>win.removeEventListener('resize',syncImport));syncImport();
+    onPaint(s,syncImport);
     head.append(actions);
     header.append(head);
     const filters=make('div','cw2-char-filters');
@@ -991,7 +992,7 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
       button(L('删除'),()=>get('bulkDeleteButton')?.click(),'cw-v4-bulk-btn cw-v4-bulk-del'),
       button(L('完成'),()=>get('bulkEditButton')?.click(),'cw-v4-bulk-btn cw-v4-bulk-done'));
     header.append(bulk);
-    paints.push(()=>{
+    onPaint(s,()=>{
       const count=parseInt(get('bulkSelectedCount')?.textContent||'0',10)||0;
       setText(bcount,t(`已选 ${count} 个`,`${count} selected`));
     });
@@ -1012,7 +1013,7 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
       };
       phoneSort.append(sortLabel,icon('chevd'));
       title.append(phoneSort);
-      paints.push(paintSort);
+      onPaint(s,paintSort);
       paintSort();
     }
     move(s,get('charListGridToggle'),sort);
@@ -1020,7 +1021,7 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
     if(pager)move(s,pager,title);
     move(s,get('rm_print_characters_block'),all);
     if(pager)cleanup(s,()=>pager.classList.remove('cw2-char-single-page'));
-    paints.push(()=>{
+    onPaint(s,()=>{
       const model=pager&&win.jQuery?.(pager).data('pagination')?.model;
       const total=model?.totalNumber;
       const pageSize=model?.pageSize||Number(pager?.querySelector('select')?.value);
@@ -1045,19 +1046,26 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
       const right=get('right-nav-panel'),shell=get('cw-v4-settings');
       if(!e.isTrigger||shell?.hidden||shell?.dataset.panel!==right?.id||!right?.classList.contains('openDrawer'))return;
       const edit=get('rm_ch_create_block'),create=get('create_button_label');
-      if(!edit?.getClientRects().length||create?.style.display!=='none')return;
+      if(!edit || characterView(right)!==edit || create?.style.display!=='none')return;
       e.stopPropagation();
     };
     composer?.on('click.cwCharacterDetails',keepDetails);
     cleanup(s,()=>composer?.off('click.cwCharacterDetails',keepDetails));
     finish(s);
+  }
+  function characterForm(){
     // Keep the real form and its conditional wrappers, including create-only
     // name/submit controls. Editing an existing name still uses ST's Rename.
     const form=get('form_create'),adapted=form&&begin(form);if(adapted){
       const fs=adapted.s,body=adapted.page;
       // 2.0.255（design-content-v1）：头像 + 名字 + Token 合成页头；原来空着的「名字」行和单独的「头像」行去掉。
       const hero=charHero(fs,body);
-      phoneCharTop(fs,body,form);
+      advancedPhone(fs);
+      finish(fs);
+      let createBuilt=false;
+      const ensureCreate=()=>{
+        if(createBuilt)return;createBuilt=true;
+        phoneCharTop(fs,body,form);
       const general=section(body,'');general.classList.add('cw-v4-desk-only','cw-v4-after-hero');
       row(fs,general,'标签','',[get('tags_div')]);
       const content=section(body,'内容');content.classList.add('cw-v4-desk-only');
@@ -1070,11 +1078,35 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
       deskManage.classList.add('cw-v4-desk-manage');
       // 电脑「角色管理」⋯ 里的「聊天世界书」：右边灰字写当前绑定的书名，没有就「未绑定」；悬停说明只对当前聊天生效。
       const cloreItem=[...deskManage.querySelectorAll('.cw-v4-more-item')].find(b=>b.textContent===L('聊天世界书'));
-      if(cloreItem){const v=created(fs,make('span','cw-v4-more-value'));cloreItem.classList.add('cw-v4-clore-item');cloreItem.title=L('只对当前这段聊天生效');cloreItem.append(v);paints.push(()=>{const [text,dim]=chatLore();setText(v,text);setFlag(v,'cw-v4-pf-dim',dim);});}
-      phoneManage(fs,body);advancedPhone(fs);
-      finish(fs);
-      characterDetailV2e(fs,body,form,hero);
+      if(cloreItem){const v=created(fs,make('span','cw-v4-more-value'));cloreItem.classList.add('cw-v4-clore-item');cloreItem.title=L('只对当前这段聊天生效');cloreItem.append(v);onPaint(fs,()=>{const [text,dim]=chatLore();setText(v,text);setFlag(v,'cw-v4-pf-dim',dim);});}
+        phoneManage(fs,body);
+        // Keep leftovers last. The existing-card path never builds hidden create widgets.
+        if(fs.more)body.append(fs.more);
+      };
+      characterDetailV2e(fs,body,form,hero,ensureCreate);
     }
+  }
+  const rightViewIds=['rm_characters_block','rm_ch_create_block','rm_group_chats_block'];
+  function characterView(panel){
+    const views=rightViewIds.map(get);
+    const shown=views.find(n=>n&&n.style.display&&n.style.display!=='none');
+    if(shown)return shown;
+    const type=panel.dataset.menuType||'';
+    return (type.startsWith('group_')?views[2]:type==='character_edit'||type==='create'?views[1]:views[0])??views[0];
+  }
+  function mountCharacterView(panel){
+    const view=characterView(panel);if(!view)return null;
+    characterContext=win.SillyTavern?.getContext?.();
+    try{
+      if(view.id==='rm_characters_block'){characters(panel);characterRows(view);}
+      else if(view.id==='rm_ch_create_block')characterForm();
+      else if(view.id==='rm_group_chats_block'){groupEditor();groupMemberRows();}
+      paintView(view);
+      for(const st of states.values())if(view.contains(st.root))refreshLeftovers(st);
+      (morePages||=createMorePages({win,make,button,icon,get,move,cleanup,created,state,act,menu,setting,t,L})).syncCharacterView(panel,view);
+      normalizeSettingsSections(view,make);
+      return view;
+    }finally{characterContext=undefined;}
   }
   function characterRows(panel){
     const list=panel.querySelector('#rm_print_characters_block');if(!list)return;
@@ -1219,21 +1251,20 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
     leavePreset:()=>presetEdit.leave(),
     decorateWorldPicker:worldPage.decoratePicker,
     mount(panel){
+      if(panel.id==='right-nav-panel')return mountCharacterView(panel);
       // Native PromptManager discards rows on every render. Do not retain all
       // discarded DOM and listeners after a large batch.
       for(const [root,st] of states)if(!root.isConnected&&root.matches?.('.cw-v4-prompt-row,.completion_prompt_manager_footer')){st.cleanup?.();st.cleanups?.forEach(f=>f());states.delete(root);}
-      ({WorldInfo:world,Backgrounds:backgrounds,AdvancedFormatting:formatting,'left-nav-panel':presets,PersonaManagement:personas,'right-nav-panel':characters,rm_api_block:api,rm_extensions_block:extensions})[panel.id]?.(panel);
+      ({WorldInfo:world,Backgrounds:backgrounds,AdvancedFormatting:formatting,'left-nav-panel':presets,PersonaManagement:personas,rm_api_block:api,rm_extensions_block:extensions})[panel.id]?.(panel);
       // The extension catalog checks versions on entry, not on layout redraws.
       if(panel.id==='PersonaManagement'){personaRows(panel);personaName(state(panel));}
       if(panel.id==='left-nav-panel'){promptRows(panel);presetEdit.install(panel);presetList.mount(panel);promptScroll||=createPromptScroll({win,enabled:()=>doc.documentElement.hasAttribute('data-cw-v4')});promptScroll.sync(panel);}
-      if(panel.id==='right-nav-panel'){characterRows(panel);groupEditor();groupMemberRows();}
       if(panel.id==='WorldInfo')worldPage.sync(panel);
       for(const st of states.values())if(panel.contains(st.root))refreshLeftovers(st);
       presetManagerPage.sync(panel);refinements.sync(panel,state(panel));(morePages||=createMorePages({win,make,button,icon,get,move,cleanup,created,state,act,menu,setting,t,L})).sync(panel);(v2dPages||=createV2dPages({win,make,button,icon,get,move,cleanup,created,state,act,menu,setting,section,row,t,L})).sync(panel);
       normalizeSettingsSections(panel,make);
-      for(const f of paints)f();
     },
     closeCharacterExport(){if(!exportSession)return false;const anchor=exportSession.anchor;stopCharacterExport(true);anchor.focus({preventScroll:true});return true;},
-    restore(){stopCharacterExport(true);exportStyle?.remove();exportStyle=null;presetManagerPage.destroy();refinements.destroy();extensionPanel.destroy();versionDisposed=true;doc.removeEventListener('click',cancelOwnVersionCheck,true);if(versionDelay)win.clearTimeout(versionDelay);finishVersionDelay?.();versionCard?.remove();for(const r of versionRows)r.querySelector(".cw-update-status")?.remove();versionRows.clear();const pmLate=presetList.destroy()||[];presetEdit.destroy();promptScroll?.destroy();promptScroll=null;extensionSettings.restore();paints.length=0;ctxCache.at=0;const all=[...states.values()].reverse();all.forEach(prepareRestore);restoreMoves(all);all.forEach(finishRestore);states.clear();if(pmLate.length)get('completion_prompt_manager')?.before(...pmLate);},
+    restore(){stopCharacterExport(true);exportStyle?.remove();exportStyle=null;presetManagerPage.destroy();refinements.destroy();extensionPanel.destroy();versionDisposed=true;doc.removeEventListener('click',cancelOwnVersionCheck,true);if(versionDelay)win.clearTimeout(versionDelay);finishVersionDelay?.();versionCard?.remove();for(const r of versionRows)r.querySelector(".cw-update-status")?.remove();versionRows.clear();const pmLate=presetList.destroy()||[];presetEdit.destroy();promptScroll?.destroy();promptScroll=null;extensionSettings.restore();paintOwners.clear();characterContext=undefined;const all=[...states.values()].reverse();all.forEach(prepareRestore);restoreMoves(all);all.forEach(finishRestore);states.clear();if(pmLate.length)get('completion_prompt_manager')?.before(...pmLate);},
   };
 }

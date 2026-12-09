@@ -6,7 +6,7 @@ import { createSettingsScale } from './settings-scale.js?v=2.0.186';
 import { createFontWeightControl } from './font-weight.js?v=2.0.186';
 import { preferencesFor } from './preferences.js?v=2.0.186';
 import { officialIcons } from './official-icons.js?v=2.0.186';
-import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.187';
+import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.188';
 import { retainRangeCounter } from './official-extension-settings.js?v=2.0.186';
 import { tr } from './official-i18n.js?v=2.0.186';
 import { normalizeSettingsSections } from './settings-sections.js?v=2.0.186';
@@ -39,8 +39,10 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
   // breakpoint rather than treating the skin preference as viewport size.
   // Phones use the phone layout at any width (the stylesheets are pinned the
   // same way); on a PC a narrow window still gets the phone arrangement by width.
-  const mobile = () => root.dataset.claudeLayout === 'mobile' || win.innerWidth <= 700;
+  let viewportWidth=win.innerWidth;
+  const mobile = () => root.dataset.claudeLayout === 'mobile' || viewportWidth <= 700;
   let shell, current, requestedPanel, previousFocus, raf = 0, destroyed = false;
+  let drawerFrame=0, rightDirty=true, rightMode="", settingsMode="";
   const observers = [], disposers = [], dialogs = new Set(), panels = new Map();
   const panelDecorations = new Map();
   const formattedForms = new WeakSet();
@@ -151,7 +153,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
   const prefRangeUndos=[];
   const prefSegmentUndos=[];
   const segmentIds=['stscript_autocomplete_state','stscript_matching','claude-web-theme-auto','claude-web-variant','send_on_enter'];
-  function mountNativeSegment(select){
+  function mountNativeSegment(select,{observeOnly=false}={}){
     if(!select)return;
     const row=select.closest('.cw-v4-row');
     const title=row?.querySelector('.cw-v4-row-title');
@@ -180,15 +182,16 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
         b.disabled=select.disabled||options[i].disabled;
         b.setAttribute('aria-pressed',String(options[i].selected));
       }
+      if(observeOnly&&row.closest('[hidden],[data-cw-off]'))return;
       const style=win.getComputedStyle(row);
       const content=row.clientWidth-parseFloat(style.paddingInlineStart)-parseFloat(style.paddingInlineEnd);
       const text=doc.createRange();text.selectNodeContents(title);
       const titleWidth=text.getBoundingClientRect().width/(row.currentCSSZoom||1);
       const available=style.flexDirection==='column'?content:content-titleWidth-12;
       const fits=group.childElementCount>1&&group.offsetWidth<=Math.min(available,260);
-      group.toggleAttribute('data-cw-fit',fits);
-      group.inert=!fits;
-      select.toggleAttribute('data-cw-segmented',fits);
+      if(group.hasAttribute('data-cw-fit')!==fits)group.toggleAttribute('data-cw-fit',fits);
+      if(group.inert===fits)group.inert=!fits;
+      if(select.hasAttribute('data-cw-segmented')!==fits)select.toggleAttribute('data-cw-segmented',fits);
     }
     function schedule(){if(!frame)frame=win.requestAnimationFrame(sync);}
     const changes=new win.MutationObserver(schedule);
@@ -204,7 +207,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     }
     // Build the controls on mount. Later frames only remeasure or reflect
     // actual changes to the native options.
-    sync();
+    if(observeOnly)schedule();else sync();
     return {refresh:schedule,destroy};
   }
   function pm(node,host){if(!node||node===host)return;for(const counter of node.matches?.('input[data-for]')?[node]:node.querySelectorAll?.('input[data-for]')||[]){const undo=retainRangeCounter(counter);if(undo)prefRangeUndos.push(undo);}if(node.parentNode){const mark=doc.createComment('cw-v4-pref-return');node.before(mark);prefMoves.push([node,mark]);}host.append(node);}
@@ -244,7 +247,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
   };
   // Formal 2.0.152: keep CW-shown native content resident under TauriTavern's Panel Runtime.
   const ttPanels = createTTPanelRuntime(win);
-  const drawerLayouts=createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSettings,openSelMenu,mountNativeSegment,bindRowMenu,rememberTTMove:ttPanels.remember});
+  const drawerLayouts=createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSettings,openSelMenu,mountNativeSegment,bindRowMenu,rememberTTMove:ttPanels.remember,viewportPhone:mobile,scheduleCharacter:dirtyCharacter});
   function restorePrefs() {
     for(const undo of prefRangeUndos.splice(0).reverse())undo();
     for(const undo of prefSegmentUndos.splice(0).reverse())undo();
@@ -454,7 +457,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     requestedPanel = id;
     if (enabled()) ttPanels.set('page', id);
     toggle?.click();
-    schedule(); // Already-open (e.g. pinned) targets still need the shared shell.
+    if(p.id==='right-nav-panel')scheduleDrawers();else schedule(); // also handles already-open pinned targets
     return true;
   }
   function buildShell() {
@@ -892,17 +895,17 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
         });
       });
     }
-    drawerLayouts.mount(panel);
+    const scoped=drawerLayouts.mount(panel)||panel;
     if(panel.id==='rm_extensions_block')return;
     if (panel.id === 'user-settings-block') buildPrefs(panel);
     // Keep source-specific and plugin ancestors: ST toggles their visibility.
-    panel.querySelectorAll('label.checkbox_label:not([data-v-app] *):not(:has(.sr-only))').forEach(n => { if (!n.classList.contains('cw-v4-setting-row')) n.classList.add('cw-v4-setting-row'); });
-    panel.querySelectorAll('.range-block').forEach(n => { if (!n.classList.contains('cw-v4-range-row')) n.classList.add('cw-v4-range-row'); });
+    scoped.querySelectorAll('label.checkbox_label:not([data-v-app] *):not(:has(.sr-only))').forEach(n => { if (!n.classList.contains('cw-v4-setting-row')) n.classList.add('cw-v4-setting-row'); });
+    scoped.querySelectorAll('.range-block').forEach(n => { if (!n.classList.contains('cw-v4-range-row')) n.classList.add('cw-v4-range-row'); });
     // Move real buttons, including data attributes and their visibility state.
     // Menus remain inside each original action group for delegated listeners.
     const moreSelector = '[data-preset-manager-new],[data-preset-manager-rename],[data-preset-manager-import],[data-preset-manager-export],[data-preset-manager-restore],[data-preset-manager-delete],#new_oai_preset,#import_oai_preset,#export_oai_preset,#delete_oai_preset,#create_connection_profile,#view_connection_profile,#edit_connection_profile,#reload_connection_profile,#delete_connection_profile,#personas_backup,#personas_restore';
     const actionGroups = new Map();
-    panel.querySelectorAll(moreSelector).forEach(n => {
+    scoped.querySelectorAll(moreSelector).forEach(n => {
       if (n.closest('.cw-v4-more,dialog')) return;
       const parent = n.parentElement;
       if (!actionGroups.has(parent)) actionGroups.set(parent,[]);
@@ -920,7 +923,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
         list.append(action);
       }
     }
-    const menus=[...panel.querySelectorAll('.cw-v4-more:not(.cw-v4-delegated-menu)')];
+    const menus=[...scoped.querySelectorAll('.cw-v4-more:not(.cw-v4-delegated-menu)')];
     if(panel.id==='right-nav-panel')menus.push(...shell.querySelectorAll('.cw2-char-phone-head .cw-v4-more'));
     menus.forEach(menu=>{
       if(enhancedMenus.has(menu))return;enhancedMenus.add(menu);
@@ -947,10 +950,10 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     });
     // Native textareas continue to save using their original input handlers.
     // 2.0.214：色块都在行的最右边，取色器默认往右展开会跑出屏幕；改成往左展开。
-    panel.querySelectorAll('toolcool-color-picker:not([popup-position])').forEach(c => c.setAttribute('popup-position', 'right'));
+    scoped.querySelectorAll('toolcool-color-picker:not([popup-position])').forEach(c => c.setAttribute('popup-position', 'right'));
     /* 2.0.297 bug：颜色选择器自带的色块按钮 48×24，比我们 34 的框宽，露在框外成了两层。让它画成 22 的方块，居中在框里。 */
-    panel.querySelectorAll('toolcool-color-picker:not([button-width])').forEach(c => { c.setAttribute('button-width', '22px'); c.setAttribute('button-height', '22px'); c.setAttribute('button-padding', '0'); });
-    panel.querySelectorAll('textarea').forEach(ta => {
+    scoped.querySelectorAll('toolcool-color-picker:not([button-width])').forEach(c => { c.setAttribute('button-width', '22px'); c.setAttribute('button-height', '22px'); c.setAttribute('button-padding', '0'); });
+    scoped.querySelectorAll('textarea').forEach(ta => {
       if (ta.closest('.cwr-page') || ta.dataset.cwV4Text || ta.matches('.select2-search__field') || ta.closest('.select2-container,[data-v-app],#extensions_settings,#extensions_settings2,.world_entry,.cww-view,.cww-big,.cwp-edit,#completion_prompt_manager_popup,dialog') || ta.id === 'settingsSearch' || ta.classList.contains('displayNone') || ta.style.display === 'none') return;
       ta.dataset.cwV4Text = '1';
       const row = make('div', 'cw-v4-text-row'), preview = make('span', 'cw-v4-text-preview');
@@ -963,7 +966,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
       // loads need not emit an input event.
       ta._cwV4Paint = paint;
     });
-    panel.querySelectorAll('.world_entry').forEach(entry => {
+    scoped.querySelectorAll('.world_entry').forEach(entry => {
       if (entry.querySelector('.cw-v4-entry-edit')) return;
       const content = entry.querySelector('.inline-drawer-content');
       const header = entry.querySelector('.inline-drawer-header');
@@ -972,7 +975,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
       header.append(edit);
     });
     if (panel.id === 'rm_extensions_block') {
-      panel.querySelectorAll('#extensions_settings > div, #extensions_settings2 > div').forEach(ext => {
+      scoped.querySelectorAll('#extensions_settings > div, #extensions_settings2 > div').forEach(ext => {
         if (ext.dataset.cwV4Extension || ext.closest('dialog') || !ext.querySelector('.inline-drawer-header')) return;
         ext.dataset.cwV4Extension = '1';
         const header = ext.querySelector('.inline-drawer-header');
@@ -981,6 +984,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
         header.append(edit);
       });
     }
+    return scoped;
   }
   // Desktop chat header (design chat.js): "name · date ⌄" opens ST's chat
   // files, ⋯ opens ST's options menu. Hidden on the welcome page and phones.
@@ -1492,7 +1496,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
   let chatWidthKey="";
   function syncChatWidth() {
     const value=Number(win.SillyTavern?.getContext?.().powerUserSettings?.chat_width);
-    const key=value+'|'+win.innerWidth+'|'+root.dataset.claudeLayout;
+    const key=value+'|'+viewportWidth+'|'+root.dataset.claudeLayout;
     if(key===chatWidthKey)return;chatWidthKey=key;
     const custom=Number.isFinite(value)&&value>0&&value!==Number(defaultChatWidth);
     if(!custom){
@@ -1675,8 +1679,10 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     paintQrHeight();
   }
   function sync() {
+    if(raf)win.cancelAnimationFrame(raf);
+    raf=0;if(destroyed)return;
+    if(drawerFrame)win.cancelAnimationFrame(drawerFrame);drawerFrame=0;
     backgroundFilters.sync();
-    raf = 0; if (destroyed) return;
     displayState.rescan();
     syncQrBar();
     syncChatWidth();
@@ -1686,6 +1692,46 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     root.toggleAttribute('data-cw-v4', enabled());
     if (!enabled()) { if (shell) shell.hidden = true; for (const dialog of dialogs) { dialog.close(); dialog._cwRestore?.(); } restoreAdaptedContainers(); ttPanels.destroy(); root.removeAttribute('data-cw-v4-settings'); return; }
     if (!shell) buildShell();
+    syncDrawers(true);
+    syncChat();
+  }
+  const scheduleDrawers=()=>{if(!destroyed&&!raf&&!drawerFrame)drawerFrame=win.requestAnimationFrame(()=>{drawerFrame=0;if(enabled()&&shell)syncDrawers(false);});};
+  function dirtyCharacter(){rightDirty=true;if(current?.id==='right-nav-panel'&&isOpen(current))scheduleDrawers();}
+  const rightRoots='#rm_characters_block,#rm_ch_create_block,#rm_group_chats_block';
+  function watchCharacter(p){
+    const state=()=>[...p.querySelectorAll(rightRoots)].map(n=>n.style.display).join('|');
+    const drawerState=()=>[isOpen(p),p.classList.contains('pinnedOpen')].join('|');
+    let view=state(),open=drawerState();
+    const stateChanged=()=>{
+      const next=state(),active=drawerState();
+      if(open!==active){open=active;rightDirty=true;scheduleDrawers();}
+      if(next!==view){view=next;dirtyCharacter();}
+    };
+    observe(p,records=>{
+      if(records.some(r=>r.type==='attributes'&&(r.target===p||r.target.matches?.(rightRoots))))stateChanged();
+      if(!isOpen(p))return;
+      if(records.some(r=>{
+        const n=r.target.nodeType===1?r.target:r.target.parentElement;
+        const region=n?.closest(rightRoots);
+        if(!region||region.style.display==='none')return false;
+        if(r.type==='childList'){
+          const actionable=n.closest('#rm_print_characters_block,.cw2-char-filters,#rm_group_members,#bulkSelectedCount,#character_sort_order,#rm_button_selected_ch h2,#tags_div,#group_tags_div,#char-management-dropdown')||[...r.addedNodes].some(x=>x.nodeType===1&&(x.matches('.cw-v4-more:not(.cw-v4-delegated-menu)')||x.querySelector('.cw-v4-more:not(.cw-v4-delegated-menu)')));
+          return !!actionable && !n.closest('.cw-v4-character-actions,.cw-v4-gm-more,.cw-v4-more-list') &&
+            ![...r.addedNodes,...r.removedNodes].every(x=>x.nodeType===1&&x.matches('.cw-v4-character-actions,.cw-v4-gm-more'));
+        }
+        return !!n.closest('#favorite_button,#group_favorite_button,#avatar_div_div img,#tags_div .tag,#group_tags_div .tag,#import_character_info');
+      }))dirtyCharacter();
+    },{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','src','disabled','data-menu-type']});
+    const c=win.SillyTavern?.getContext?.(),events=c?.eventTypes;
+    for(const k of ['CHARACTER_EDITED','CHARACTER_RENAMED','CHARACTER_DELETED','PERSONA_UPDATED','GROUP_UPDATED','WORLDINFO_UPDATED','CHAT_CHANGED']){
+      const event=events?.[k];if(!event)continue;
+      c.eventSource.on(event,dirtyCharacter);disposers.push(()=>c.eventSource.removeListener(event,dirtyCharacter));
+    }
+    on(doc,'close',()=>{if(isOpen(p))dirtyCharacter();},true);
+    const onInput=e=>{if(e.target.closest?.(rightRoots))dirtyCharacter();};
+    for(const type of ['input','change']){on(p,type,onInput);const $=win.jQuery;if($){$(p).on(type+'.cwCharacterLane',onInput);disposers.push(()=>$(p).off(type+'.cwCharacterLane',onInput));}}
+  }
+  function syncDrawers(full) {
     const settingsSearch=shell.querySelector('.cw-v4-search'),searchHost=mobile()?shell:shell.querySelector('.cw-v4-nav');
     if(settingsSearch.parentElement!==searchHost)searchHost.prepend(settingsSearch);
     ids.forEach(([id]) => {
@@ -1696,7 +1742,8 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
       panelDecorations.set(p, { hadPanelClass, glyph, icon: glyph?.style.getPropertyValue('--cw-v4-nav-icon'), priority: glyph?.style.getPropertyPriority('--cw-v4-nav-icon'), installed: `var(--cw-v4-icon-${glyphName})` });
       glyph?.style.setProperty('--cw-v4-nav-icon',`var(--cw-v4-icon-${glyphName})`);
       // 打开旧聊天性能修复（20261001）：面板关着时里面的增删（表情列表、提示词管理器等重建）不排 sync；面板打开时自身 class 变化会排一次，enhance 那时再补。
-      observe(p, records => { if (records.some(r => r.target === p || (r.type === 'childList' && isOpen(p)))) schedule(); }, {childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+      if(id==='right-nav-panel')watchCharacter(p);
+      else observe(p, records => { if (records.some(r => r.target === p || (r.type === 'childList' && isOpen(p)))) schedule(); }, {childList:true,subtree:true,attributes:true,attributeFilter:['class']});
     });
     const open = [...panels.values()].filter(isOpen);
     const p = open.find(n => n.id === requestedPanel) || (open.includes(current) ? current : open[0]);
@@ -1705,20 +1752,38 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     // 上面那个观察面板 class 的 observer 收到又排一次 sync，于是设置页开着时 sync 每帧都跑；每次还让酒馆 keyboard.js
     // 把整个面板（扩展页约 2800 个元素）用二十几个选择器重扫一遍。实测弹出页升起那 1.5 秒里转了 90 圈。
     for (const panel of panels.values()) { const off = isOpen(panel) && panel !== p; if (panel.classList.contains('cw-v4-inactive') !== off) panel.classList.toggle('cw-v4-inactive', off); }
+    const mode=String(mobile());
     if (p) {
+      const showHeader=p!==current||settingsMode!==mode||p.id!=='right-nav-panel'||full;
+      settingsMode=mode;
       if (!current) { previousFocus = doc.activeElement; if (!mobile() && !calm()) deskAnim('in', DESK_BD_IN + 60); }
       if (current !== p) { current = p; shell.classList.remove('cw-v4-show-nav'); }
-      if (root.getAttribute('data-cw-v4-settings') !== 'open') root.setAttribute('data-cw-v4-settings','open'); shell.hidden = false;
+      if (root.getAttribute('data-cw-v4-settings') !== 'open') root.setAttribute('data-cw-v4-settings','open');
       if (shell.dataset.panel !== p.id) shell.dataset.panel = p.id;
+      if(shell.hidden)shell.hidden=false;
       const spec = ids.find(([id]) => id === p.id);
       // Phones show every preference page on one screen titled "Preferences" (design mpage).
       const titleText = L(p.id === 'user-settings-block' ? (mobile() ? '偏好设置' : PAGES.find(x=>x.key===prefPage)?.title||'偏好设置') : spec[1]);
       if (shell.querySelector('.cw-v4-title').textContent !== titleText) shell.querySelector('.cw-v4-title').textContent = titleText;
-      shell.querySelectorAll('[data-pref]').forEach(b => b.classList.toggle('cw-v4-selected', p.id === 'user-settings-block' && b.dataset.pref === prefPage));
-      shell.querySelectorAll('[data-panel]').forEach(b => { const active = b.dataset.panel === p.id; if (active) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
-      enhance(p);
-      if (mobile()) tagRows(p);
-      else { buildSegs(p); for (const sel of segSel.keys()) if (p.contains(sel)) paintSeg(sel); }
+      if(showHeader){
+        shell.querySelectorAll('[data-pref]').forEach(b => {const on=p.id==='user-settings-block'&&b.dataset.pref===prefPage;if(b.classList.contains('cw-v4-selected')!==on)b.classList.toggle('cw-v4-selected',on);});
+        shell.querySelectorAll('[data-panel]').forEach(b => { const active = b.dataset.panel === p.id; if (active && b.getAttribute('aria-current')!=='page') b.setAttribute('aria-current','page'); else if(!active&&b.hasAttribute('aria-current')) b.removeAttribute('aria-current'); });
+      }
+      const right=p.id==='right-nav-panel';
+      const paint=!right||rightDirty||rightMode!==mode;
+      if(right){rightDirty=false;rightMode=mode;}
+      if(paint){
+        const view=enhance(p);
+        if(right&&view){
+          const type=view.id==='rm_characters_block'?'list':view.id==='rm_group_chats_block'?'group':'edit';
+          const detail=type==='edit'&&!!view.querySelector('.cw2-char-detail');
+          if(p.dataset.cwRightView!==type)p.dataset.cwRightView=type;
+          if(p.hasAttribute('data-cw-right-detail')!==detail)p.toggleAttribute('data-cw-right-detail',detail);
+          if(shell.hasAttribute('data-cw-right-detail')!==detail)shell.toggleAttribute('data-cw-right-detail',detail);
+        }
+        if(mobile())tagRows(view||p);
+        else {buildSegs(p);for(const sel of segSel.keys())if(p.contains(sel))paintSeg(sel);}
+      }
       if(p.id!=='user-settings-block'){
         let pageTitle=p.querySelector(':scope>.cw-v4-page-title');
         if(!pageTitle){pageTitle=make('h2','cw-v4-page-title');p.prepend(pageTitle);}
@@ -1738,13 +1803,14 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
         });
         const hide=searchQuery ? !hits : !mobile()&&n.dataset.page!==prefPage;if(n.hidden!==hide)n.hidden=hide;
       });
-      p.querySelectorAll('textarea[data-cw-v4-text]').forEach(ta => ta._cwV4Paint?.());
-      p.querySelectorAll('input[type=range]').forEach(fill);
+      if(paint){
+        p.querySelectorAll('textarea[data-cw-v4-text]').forEach(ta => ta._cwV4Paint?.());
+        p.querySelectorAll('input[type=range]').forEach(fill);
+      }
     } else {
       if (current) { current = null; previousFocus?.isConnected && previousFocus.focus({preventScroll: true}); }
-      shell.hidden = true; root.removeAttribute('data-cw-v4-settings');
+      if(!shell.hidden)shell.hidden=true;if(root.hasAttribute('data-cw-v4-settings'))root.removeAttribute('data-cw-v4-settings');
     }
-    syncChat();
   }
   // Sliders draw the travelled part with --fill (design native.css).
   const fill = r => { const min=+r.min||0, max=+r.max||100, v=((+r.value-min)/((max-min)||1)*100).toFixed(2)+'%'; if (r.style.getPropertyValue('--fill')!==v) r.style.setProperty('--fill',v); };
@@ -1773,6 +1839,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
         for(const node of targets)if(!drawerWatchers.has(node)){
           const mo=new win.MutationObserver(records=>{
             if(node.matches('.drawer')&&records.some(r=>r.type==='childList'))watchDrawers();
+            if(node.id==='right-nav-panel')return;
             schedule();
           });
           mo.observe(node,node.matches('.drawer-content')?{childList:true,attributes:true,attributeFilter:['class','data-tt-assistant']}:{childList:true});
@@ -2017,7 +2084,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
       e.preventDefault(); e.stopImmediatePropagation();
       if (top) top._cwShut?.(); else closeSettings();
     }, true);
-    on(win,'resize', schedule);
+    on(win,'resize',()=>{viewportWidth=win.innerWidth;dirtyCharacter();schedule();});
     // Read-only keyboard flag for the short-screen (phone landscape) composer.
     // The input keeps focus after Back hides the keyboard, so focus alone is not enough.
     // Some WebViews (Via) shrink the whole page instead of reporting a keyboard
@@ -3212,6 +3279,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     for (const d of yieldedSheets) if (d.hasAttribute('data-cw-sheet-yielded-native')) restoreYieldedNative(d);
     observers.forEach(m=>m.disconnect());
     if (raf) win.cancelAnimationFrame(raf);
+    if(drawerFrame)win.cancelAnimationFrame(drawerFrame);
     // Native close events are queued. Restore inner editors before their parents.
     for (const d of [...dialogs].reverse()) { d.close(); d._cwRestore?.(); }
     for (const d of doc.querySelectorAll('dialog[data-cw-lifted]')) {
@@ -3234,6 +3302,8 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
         else state.glyph.style.removeProperty('--cw-v4-nav-icon');
       }
     }
+    const right=panels.get('right-nav-panel');
+    right?.removeAttribute('data-cw-right-view');right?.removeAttribute('data-cw-right-detail');
     panelDecorations.clear();
     shell?.remove(); doc.querySelector('.cw-v4-chat-head')?.remove();
     root.removeAttribute('data-cw-settings-unified'); root.removeAttribute('data-cw-v4'); root.removeAttribute('data-cw-v4-settings');

@@ -4192,7 +4192,7 @@ html body.claude-generation-active #rightSendForm #send_but {
   box-shadow:none !important;
 }
 html body #rightSendForm #mes_stop > *,
-html body.claude-generation-active #rightSendForm #send_but > * { display:none !important; }
+html body #rightSendForm #send_but[data-cw-send-children-busy] > * { display:none !important; }
 html body #rightSendForm #mes_stop::before,
 html body.claude-generation-active #rightSendForm #send_but::before {
   content:'' !important;

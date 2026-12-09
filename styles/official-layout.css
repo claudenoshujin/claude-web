@@ -1,7 +1,7 @@
 /* 层顺序：cw-settings-v2d 排在 spec 前面，!important 时压过 spec / round3 / unified（见 settings-v2d.css 开头）。 */
 @layer cw-settings-visibility,cw-settings-v2d;
 @import url('./settings-unified.css?v=2.0.184');
-@import url('./settings-v2d.css?v=2.0.184');
+@import url('./settings-v2d.css?v=2.0.188');
 /* Mobile: keep a fixed element in a message from making the root touch-scrollable. */
 html[data-cw-v4][data-claude-layout="mobile"]{overflow-y:hidden!important}
 
@@ -302,8 +302,8 @@ html[data-cw-v4] body #top-settings-holder .cw-v4-prompt-row>span:has(>.prompt_m
 html[data-cw-v4] body #top-settings-holder #rm_print_characters_block:not(.gridView) .character_select{flex-wrap:nowrap!important;gap:14px!important;align-items:center!important}
 html[data-cw-v4] body #top-settings-holder #rm_print_characters_block:not(.gridView) .character_select_container{flex:1!important;width:auto!important;min-width:0!important}
 html[data-cw-v4] body #top-settings-holder .cw-v4-danger{color:#c44b42!important}
-html[data-cw-v4] body #right-nav-panel:has(#rm_characters_block:not([data-cw-off])) #CharListButtonAndHotSwaps{display:none!important}
-html[data-cw-v4] body #right-nav-panel:has(#rm_characters_block:not([data-cw-off])) #rm_PinAndTabs{display:none!important}
+html[data-cw-v4] body #right-nav-panel#right-nav-panel[data-cw-right-view="list"] #CharListButtonAndHotSwaps{display:none!important}
+html[data-cw-v4] body #right-nav-panel#right-nav-panel[data-cw-right-view="list"] #rm_PinAndTabs{display:none!important}
 html[data-cw-v4] body #form_create.cw-v4-reflow #tags_div{width:100%!important;min-width:0}
 html[data-cw-v4] body #form_create.cw-v4-reflow .tag_input{background:var(--cw-v4-bg)!important;border:1px solid var(--cw-v4-line)!important;color:var(--cw-v4-text)!important}
 html[data-cw-v4] body #top-settings-holder #PersonaManagement #lock_persona_default, html[data-cw-v4] body #top-settings-holder #PersonaManagement #lock_persona_to_char, html[data-cw-v4] body #top-settings-holder #PersonaManagement #lock_user_name{position:relative;width:39px!important;min-width:39px!important;height:22px!important;min-height:22px!important;padding:0!important;border:0!important;border-radius:12px!important;background:#d9d9d9!important;font-size:0!important}
@@ -575,7 +575,7 @@ html[data-cw-v4] body #right-nav-panel.cw-v4-panel #rm_button_characters.cw-v4-b
 html[data-cw-v4] body #right-nav-panel.cw-v4-panel #rm_button_characters.cw-v4-back::before{content:"‹"!important;font:400 18px/1 var(--cw-v4-font)!important}
 html[data-cw-v4] body #right-nav-panel.cw-v4-panel #rm_PinAndTabs{margin:0 0 12px!important;padding:0 0 12px!important;border-bottom:1px solid var(--cw-v4-line)!important}
 html[data-cw-v4] body #right-nav-panel.cw-v4-panel #rm_button_selected_ch h2{font:500 18px/1.4 var(--cw-v4-font)!important;color:var(--cw-v4-text)!important}
-html[data-cw-v4] body #right-nav-panel.cw-v4-panel .scrollableInner:has(> #rm_ch_create_block:not([data-cw-off])),
+html[data-cw-v4] body #right-nav-panel#right-nav-panel.cw-v4-panel[data-cw-right-view="edit"] .scrollableInner,
 html[data-cw-v4] body #right-nav-panel.cw-v4-panel #rm_ch_create_block,
 html[data-cw-v4] body #right-nav-panel.cw-v4-panel #form_create.cw-v4-reflow{overflow:visible!important;height:auto!important;max-height:none!important}
 /* Mobile rail: icons are inline now, so the old 42px hole for the mask icon doubles the gap */
@@ -1998,8 +1998,8 @@ html[data-cw-v4] body{--cwg-line:#e6e6e6;--cwg-hair:#ededec;--cwg-hover:rgba(20,
 html[data-cw-v4][data-claude-integrated-theme="night"] body{--cwg-line:#44433e;--cwg-hair:#3a3935;--cwg-hover:rgba(255,255,255,.06);--cwg-muted:#a3a19b;--cwg-faint:#75736d;--cwg-text:#e8e6df;--cwg-bg:#262624;--cwg-btn:#30302e;--cwg-danger:#e0605a;--cwg-menu:var(--cw-menu-ink,#cfcdc6)}
 
 /* —— 编辑页 / 群聊页：顶上那行灰色名字和 Token 挪进页头，原位置藏掉 —— */
-html[data-cw-v4] body #top-settings-holder#top-settings-holder #right-nav-panel:has(>.scrollableInner>:is(#rm_ch_create_block,#rm_group_chats_block):not([data-cw-off])) #rm_button_selected_ch{display:none!important}
-html[data-cw-v4] body #top-settings-holder#top-settings-holder #right-nav-panel:has(>.scrollableInner>:is(#rm_ch_create_block,#rm_group_chats_block):not([data-cw-off])) #rm_PinAndTabs{border-bottom:0!important;padding-bottom:0!important;margin-bottom:0!important}
+html[data-cw-v4] body #top-settings-holder#top-settings-holder #right-nav-panel#right-nav-panel:is([data-cw-right-view="edit"],[data-cw-right-view="group"]) #rm_button_selected_ch{display:none!important}
+html[data-cw-v4] body #top-settings-holder#top-settings-holder #right-nav-panel#right-nav-panel:is([data-cw-right-view="edit"],[data-cw-right-view="group"]) #rm_PinAndTabs{border-bottom:0!important;padding-bottom:0!important;margin-bottom:0!important}
 
 /* —— 页头 —— */
 html[data-cw-v4] body #top-settings-holder#top-settings-holder .cw-v4-hero{display:flex;align-items:center;gap:16px;min-width:0;margin:6px 0 30px}
@@ -2161,7 +2161,7 @@ html[data-cw-v4] body :is(dialog,#cw-spec):is(dialog,#cw-spec).popup.cw-ag .alte
 html[data-cw-v4] body #top-settings-holder#top-settings-holder #rm_group_chats_block .cw-v4-section:not(:has(>.cw-v4-row:not([hidden]))):has(>.cw-v4-row){display:none!important}
 /* ㉜ 补 2：群聊页和角色编辑页一样只让外层滚（原来里外两层滚动，底部被截）；「群聊暂无成员」是酒馆用 :empty::before 写的字，改成框里一行灰字；
    其他开场白有了卡片就不再显示空提示；成员搜索框字号和别处一致。 */
-html[data-cw-v4] body #right-nav-panel.cw-v4-panel .scrollableInner:has(> #rm_group_chats_block:not([data-cw-off])),
+html[data-cw-v4] body #right-nav-panel#right-nav-panel.cw-v4-panel[data-cw-right-view="group"] .scrollableInner,
 html[data-cw-v4] body #right-nav-panel.cw-v4-panel #rm_group_chats_block.cw-v4-reflow{overflow:visible!important;height:auto!important;max-height:none!important}
 html[data-cw-v4] body #top-settings-holder#top-settings-holder #rm_group_chats_block .cw-v4-gbox-head .cw-v4-search input{font:400 14.5px/1.4 var(--cw-v4-font)!important;-webkit-text-stroke:0!important}
 html[data-cw-v4] body :is(dialog,#cw-spec):is(dialog,#cw-spec).popup.cw-ag .alternate_greetings_list:has(.alternate_greeting) .alternate_grettings_hint{display:none!important}
@@ -3765,7 +3765,7 @@ html[data-cw-v4] body:not(.clawd-welcome) .cw-v4-more-top{display:block;position
 /* Scoped source b0e2761 */
 /* The list relied on the group block having no inline style yet; once ST writes display:none on every right_menu
  * (after opening a character), the list fell back to ST's height:100% + overflow-y:hidden and could not scroll. */
-html[data-cw-v4] body #right-nav-panel.cw-v4-panel .scrollableInner:has(> #rm_characters_block.cw-v4-reflow:not([data-cw-off])){overflow:visible!important;height:auto!important;max-height:none!important}
+html[data-cw-v4] body #right-nav-panel#right-nav-panel.cw-v4-panel[data-cw-right-view="list"] .scrollableInner{overflow:visible!important;height:auto!important;max-height:none!important}
 html[data-cw-v4] body #right-nav-panel.cw-v4-panel #rm_characters_block.cw-v4-reflow{height:auto!important;max-height:none!important}
 
 
@@ -3884,7 +3884,7 @@ html[data-cw-v4][data-claude-layout="mobile"]:not([data-claude-mode="compat"]) #
   max-height: max(0px, calc(
     min(var(--cl-mobile-viewport-height, 100dvh), 100dvh - env(keyboard-inset-height, 0px))
     - var(--cw-chatu8-top)
-    - var(--cl-mobile-composer-height, calc(132px + env(safe-area-inset-bottom, 0px)))
+    - var(--cw3-mobile-composer-height-local-v1, calc(132px + env(safe-area-inset-bottom, 0px)))
     - max(10px, env(safe-area-inset-bottom, 0px)) - 5px
   )) !important;
 }
@@ -3951,8 +3951,8 @@ html[data-cw-v4][data-cw-external-open] body:not([data-clawd-menu])>.clawd-mobil
 /* Formal 2.0.145: iOS mobile layout: one visual-viewport coordinate system for chat and composer. */
 html[data-cw-ios-viewport] body #sheld{top:var(--cl-mobile-viewport-top,0px)!important;height:var(--cl-mobile-viewport-height)!important;min-height:var(--cl-mobile-viewport-height)!important;max-height:var(--cl-mobile-viewport-height)!important}
 html[data-cw-ios-viewport] body #top-bar,html[data-cw-ios-viewport] body .clawd-mobile-chrome{top:var(--cl-mobile-viewport-top,0px)!important}
-html[data-cw-v4][data-cw-ios-viewport] body #form_sheld#form_sheld{top:calc(var(--cl-mobile-viewport-top,0px) + var(--cl-mobile-viewport-height) - var(--cl-mobile-composer-height,132px))!important;bottom:auto!important;transform:none!important}
-html[data-cw-v4][data-cw-ios-viewport] body #chat#chat{height:calc(var(--cl-mobile-viewport-height) - var(--cl-mobile-top) - var(--cl-mobile-composer-height,132px))!important;min-height:0!important;max-height:calc(var(--cl-mobile-viewport-height) - var(--cl-mobile-top) - var(--cl-mobile-composer-height,132px))!important}
+html[data-cw-v4][data-cw-ios-viewport] body #form_sheld#form_sheld{top:calc(var(--cl-mobile-viewport-top,0px) + var(--cl-mobile-viewport-height) - var(--cw3-mobile-composer-height-local-v1,132px))!important;bottom:auto!important;transform:none!important}
+html[data-cw-v4][data-cw-ios-viewport] body #chat#chat{height:calc(var(--cl-mobile-viewport-height) - var(--cl-mobile-top) - var(--cw3-mobile-composer-height-local-v1,132px))!important;min-height:0!important;max-height:calc(var(--cl-mobile-viewport-height) - var(--cl-mobile-top) - var(--cw3-mobile-composer-height-local-v1,132px))!important}
 
 /* Compact message metadata, using the chat bubble spacing and ink. */
 html[data-cw-v4] body #chat#chat .mes .cw-v4-message-info{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-start!important;column-gap:8px!important;row-gap:3px!important;min-width:0!important;max-width:100%!important;margin:2px 0 6px!important;padding:0!important;font:400 12px/1.4 var(--cw-v4-font)!important;color:var(--v4-muted)!important;overflow-wrap:anywhere}
@@ -4008,3 +4008,5 @@ html[data-cw-v4][data-cw-reading-spacing][data-claude-layout] body:not(.clawd-we
 html[data-cw-v4][data-cw-reading-spacing][data-claude-layout] body:not(.clawd-welcome) #chat>.mes[is_system="false"]:is([is_user="true"],[is_user="false"])>.mes_block>.mes_text:not([style]) > :is(p,ul,ol,blockquote):not([class],[style],[id]):not(:has(div,section,article,main,iframe,figure,details,pre,table,style)){
   line-height:var(--cw-reading-spacing)!important
 }
+
+@property --cw3-mobile-composer-height-local-v1 { syntax: "*"; inherits: false; }

@@ -22,7 +22,7 @@ import { createTauriThemeOverlay, isTauriThemeHost } from './tauri-theme-overlay
  */
 
 import { installStreamFollow } from "./stream-follow.js?v=2.0.186";
-import { installOfficialLayout } from "./official-layout.js?v=2.0.187";
+import { installOfficialLayout } from "./official-layout.js?v=2.0.188";
 import { installHalloween } from "./halloween.js?v=2.0.186";
 import { buildClawdRig } from "./clawd-rig.js?v=2.0.186";
 import { installClawdRhythm } from "./clawd-rhythm.js?v=2.0.186";
@@ -433,7 +433,7 @@ const CLAUDE_KEYBOARD_BUILD = {
      只改 CSS 内容、不改这个字符串，用户端（尤其 TauriTavern 这类会长期
      缓存磁盘资源的原生壳）拉到的还是旧样式表，看起来像"更新了但没修复"。
      以后只要改了 styles/*.css，这里必须跟着换一个新值。 */
-  id: '2.0.187-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
+  id: '2.0.188-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
     + '-' + CLAUDE_THEME_VARIANT + '-' + CLAUDE_LAYOUT + '-ext-local-fonts',
   mode: 'full',
 };
@@ -458,7 +458,7 @@ const CLAUDE_STYLE_HREF = CLAUDE_STYLE_URL.href;
 
 const officialStyle = document.createElement('link');
 officialStyle.rel = 'stylesheet';
-officialStyle.href = new URL('styles/official-layout.css?v=2.0.186-local-fonts', import.meta.url).href;
+officialStyle.href = new URL('styles/official-layout.css?v=2.0.188-local-fonts', import.meta.url).href;
 const localFontStyle = document.createElement('link');
 localFontStyle.rel = 'stylesheet';
 localFontStyle.href = new URL('styles/local-fonts.css?v=2.0.186', import.meta.url).href;
@@ -2343,6 +2343,12 @@ if (CLAUDE_ENABLED) {
   const setBodyClass = (name, on) => {
     const list = hostDocument.body?.classList;
     if (list && list.contains(name) !== Boolean(on)) list.toggle(name, Boolean(on));
+    if (name === GENERATING_CLASS) {
+      // Only the wildcard child rule below the real send button needs this state.
+      // Keep the legacy body class intact for every other stylesheet/plugin consumer.
+      const button = hostDocument.getElementById("send_but");
+      if(button && button.hasAttribute("data-cw-send-children-busy")!==Boolean(on))button.toggleAttribute("data-cw-send-children-busy", Boolean(on));
+    }
   };
   const isMobileMenuOpen = () => hostDocument.body.hasAttribute(MOBILE_MENU_ATTRIBUTE);
   /* 「新页画好再收侧栏」的任务号（showPanelFromRail）。每次打开侧栏都换号，
@@ -9641,12 +9647,39 @@ if (CLAUDE_ENABLED) {
   /* 手机输入区会被 Quick Reply、状态栏和扩展按钮动态撑高。
      不再按固定的 108/132px 猜高度：直接读取整个 #form_sheld 的真实占位，
      让聊天底部留白和生成中的 Clawd 始终锚在输入区上方。 */
+  const CW3_COMPOSER_INSET = "--cw3-mobile-composer-height-local-v1";
+  const cw3InsetStatic=typeof hostWindow.CSSPropertyRule==="function";
+  let cw3InsetChat=null,cw3InsetForm=null,cw3InsetTyping=null,cw3InsetModal=null,cw3InsetValue="";
+  function writeComposerInset(target,value){
+    if(!target||target.style.getPropertyValue(CW3_COMPOSER_INSET)===value)return;
+    if(value)target.style.setProperty(CW3_COMPOSER_INSET,value);else target.style.removeProperty(CW3_COMPOSER_INSET);
+  }
+  function syncComposerInsetOwners(height,shell=observedComposerShell){
+    const d=hostDocument, value=height>0?height+"px":"";
+    if(!cw3InsetStatic){
+      if(value===cw3InsetValue)return; cw3InsetValue=value;
+      writeComposerInset(d.documentElement,value);
+      if(value)d.documentElement.style.setProperty(MOBILE_COMPOSER_HEIGHT_PROPERTY,value);
+      else d.documentElement.style.removeProperty(MOBILE_COMPOSER_HEIGHT_PROPERTY);return;
+    }
+    const chat=value?d.getElementById("chat"):null;
+    const form=value?(shell||d.getElementById("form_sheld")):null;
+    const typing=value?d.getElementById("typing_indicator"):null;
+    const modalOuter=value?d.getElementById("ch-settings-modal"):null;
+    const modal=modalOuter?(cw3InsetModal?.parentElement===modalOuter?cw3InsetModal:modalOuter.querySelector(":scope > .st-chatu8-modal-content")):null;
+    if(value===cw3InsetValue&&chat===cw3InsetChat&&form===cw3InsetForm&&typing===cw3InsetTyping&&modal===cw3InsetModal)return;
+    if(cw3InsetChat!==chat)writeComposerInset(cw3InsetChat,"");
+    if(cw3InsetForm!==form)writeComposerInset(cw3InsetForm,"");
+    if(cw3InsetTyping!==typing)writeComposerInset(cw3InsetTyping,"");
+    if(cw3InsetModal!==modal)writeComposerInset(cw3InsetModal,"");
+    cw3InsetChat=chat;cw3InsetForm=form;cw3InsetTyping=typing;cw3InsetModal=modal;cw3InsetValue=value;
+    writeComposerInset(chat,value);writeComposerInset(form,value);writeComposerInset(typing,value);writeComposerInset(modal,value);
+  }
   function applyMobileComposerInset() {
     composerInsetRaf = 0;
-    const root = hostDocument.documentElement;
     if (!isMobileLayout()) {
       lastComposerHeight = 0;
-      root.style.removeProperty(MOBILE_COMPOSER_HEIGHT_PROPERTY);
+      syncComposerInsetOwners(0);
       return;
     }
     const shell = observedComposerShell?.isConnected
@@ -9665,10 +9698,7 @@ if (CLAUDE_ENABLED) {
     const keepAtBottom = bottomDistance <= 72 && !recentlyScrolledManually
       && !hostDocument.body.classList.contains('clawd-welcome') && Boolean(chat?.querySelector(':scope > .mes'));
     lastComposerHeight = height;
-    const value = `${height}px`;
-    if (root.style.getPropertyValue(MOBILE_COMPOSER_HEIGHT_PROPERTY) !== value) {
-      root.style.setProperty(MOBILE_COMPOSER_HEIGHT_PROPERTY, value);
-    }
+    syncComposerInsetOwners(height,shell);
     if (keepAtBottom && chat) {
       if (composerBottomRaf) hostWindow.cancelAnimationFrame(composerBottomRaf);
       composerBottomRaf = hostWindow.requestAnimationFrame(() => {
@@ -9692,11 +9722,12 @@ if (CLAUDE_ENABLED) {
       observedComposerShell?.style.removeProperty(MOBILE_COMPOSER_TRANSLATE_PROPERTY);
       observedComposerShell = null;
       lastComposerHeight = 0;
-      hostDocument.documentElement.style.removeProperty(MOBILE_COMPOSER_HEIGHT_PROPERTY);
+      if(cw3InsetValue)syncComposerInsetOwners(0);
       return;
     }
     const shell = hostDocument.querySelector('#form_sheld');
     if (!shell) return;
+    if(lastComposerHeight)syncComposerInsetOwners(lastComposerHeight,shell);
     if (shell !== observedComposerShell) {
       composerResizeObserver?.disconnect();
       observedComposerShell?.style.removeProperty(MOBILE_COMPOSER_TRANSLATE_PROPERTY);
@@ -10301,6 +10332,7 @@ if (CLAUDE_ENABLED) {
      标记真正可见的第一次，避免入场动画在隐藏阶段提前播完。 */
   function refreshTypingInteractions(active, generationJustEnded = false) {
     hostDocument.querySelectorAll('#chat .typing_indicator').forEach(indicator => {
+      if(cw3InsetStatic&&indicator!==cw3InsetTyping)writeComposerInset(indicator,cw3InsetValue);
       if (!active) {
         if (generationJustEnded) {
           /* 事件订阅路径下 ghost 已在事件回调里同步创建；这里兜底覆盖
@@ -11700,6 +11732,7 @@ if (CLAUDE_ENABLED) {
     if (destroyed) return;
     destroyed = true;
     clawdRhythm?.destroy();
+    hostDocument.getElementById("send_but")?.removeAttribute("data-cw-send-children-busy");
     clawdRhythm = null;
     refreshRailUser.avatar?.cleanup();
     chatTools?.destroy();chatTools=null;
@@ -11908,7 +11941,7 @@ if (CLAUDE_ENABLED) {
       .forEach(box => box.removeAttribute('data-clawd-collapsed'));
     hostDocument.querySelectorAll(`.${REGEX_SURFACE_CLASS}`).forEach(element => element.classList.remove(REGEX_SURFACE_CLASS));
     hostDocument.documentElement.style.removeProperty('--clawd-signoff-image');
-    hostDocument.documentElement.style.removeProperty(MOBILE_COMPOSER_HEIGHT_PROPERTY);
+    syncComposerInsetOwners(0);
     hostDocument.documentElement.style.removeProperty(MOBILE_VIEWPORT_HEIGHT_PROPERTY);
     hostDocument.documentElement.style.removeProperty(MOBILE_VIEWPORT_TOP_PROPERTY);
     hostDocument.documentElement.style.removeProperty(MOBILE_POPUP_HEIGHT_PROPERTY);
