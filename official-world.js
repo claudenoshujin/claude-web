@@ -1,3 +1,16 @@
+// Only restore strings written by this runtime. Absent keys were never ours.
+export function editPlaceholderI18n(node, original, placeholderKey) {
+  if (original === null) return () => {};
+  const parts = original.split(';').filter(key => key && !key.startsWith('[placeholder]'));
+  if (placeholderKey !== undefined) parts.push(placeholderKey);
+  const updated = parts.join(';');
+  if (updated === original) return () => {};
+  node.setAttribute('data-i18n', updated);
+  return () => {
+    if (node.getAttribute('data-i18n') === updated) node.setAttribute('data-i18n', original);
+  };
+}
+
 /* 2.0.341 世界书重排（稿 世界书重排-20261102/design-worldinfo-v1.html）。
  * 五个画面：首页（正在生效 + 全部世界书）、书页（条目列表）、条目页、内容放大、激活设置。
  * 所有读写都走原生控件或原生导出函数：CW 只搬位置、换外观；条目字段靠原生控件自己的
@@ -302,8 +315,8 @@ export function createWorldPage(h) {
     const tools=make('div','cww-tools'),find=make('label','cwr-search-box cww-find'),search=get('world_info_search');find.append(icon('search'));
     if(search){const old=search.getAttribute('placeholder'),i18n=search.getAttribute('data-i18n');search.placeholder=t('搜索条目名字或关键词','Search entry names or keywords');
       // ST re-applies data-i18n placeholders on language passes; keep ours there too.
-      if(i18n!==null)search.setAttribute('data-i18n',[...i18n.split(';').filter(k=>k&&!k.startsWith('[placeholder]')),'[placeholder]'+search.placeholder].join(';'));
-      cleanup(s,()=>{old===null?search.removeAttribute('placeholder'):search.setAttribute('placeholder',old);i18n===null?search.removeAttribute('data-i18n'):search.setAttribute('data-i18n',i18n);});search.classList.add('cwr-search');cleanup(s,()=>search.classList.remove('cwr-search'));move(s,search,find);}
+      const restoreI18n = editPlaceholderI18n(search, i18n, '[placeholder]'+search.placeholder);
+      cleanup(s,()=>{old===null?search.removeAttribute('placeholder'):search.setAttribute('placeholder',old);restoreI18n();});search.classList.add('cwr-search');cleanup(s,()=>search.classList.remove('cwr-search'));move(s,search,find);}
     tools.append(find);const sort=get('world_info_sort_order');if(sort){const box=make('span','cww-sort');tools.append(box);move(s,sort,box);}
     const chips=make('div','cww-chips');chips.setAttribute('role','group');chips.setAttribute('aria-label',t('筛选','Filter'));
     ui.chipBtns={};for(const k of ['all','const','key','vec','off']){const b=make('button','cww-chip');b.type='button';b.dataset.filter=k;b.addEventListener('click',()=>setFilter(k));chips.append(b);ui.chipBtns[k]=b;}
@@ -614,7 +627,7 @@ export function createWorldPage(h) {
     const scoring=Q('useGroupScoring');if(scoring)cls(scoring,'cww-sel');R(g2,t('组评分','Group scoring'),[scoring],t('按关键词命中数挑选','Pick by keyword hits'));
     // 5 扫描：留空或「跟随全局」(= 原生 null) 用激活设置的值。
     const g5=G(colR,'scan',t('扫描','Scan'),t('留空 = 跟随全局','Blank = use global'));
-    const sd=num('scanDepth');if(sd){const old=sd.getAttribute('placeholder'),i18n=sd.getAttribute('data-i18n');sd.placeholder=String(get('world_info_depth')?.value??'');if(i18n!==null)sd.setAttribute('data-i18n',i18n.split(';').filter(k=>k&&!k.startsWith('[placeholder]')).join(';'));es.undo.push(()=>{old===null?sd.removeAttribute('placeholder'):sd.setAttribute('placeholder',old);i18n===null?sd.removeAttribute('data-i18n'):sd.setAttribute('data-i18n',i18n);});}
+    const sd=num('scanDepth');if(sd){const old=sd.getAttribute('placeholder'),i18n=sd.getAttribute('data-i18n');sd.placeholder=String(get('world_info_depth')?.value??'');const restoreI18n=editPlaceholderI18n(sd,i18n);es.undo.push(()=>{old===null?sd.removeAttribute('placeholder'):sd.setAttribute('placeholder',old);restoreI18n();});}
     R(g5,t('扫描深度','Scan depth'),[sd],t('往回看几条消息；留空用激活设置里的值','Messages to scan; blank uses Activation settings'));
     for(const [n,zh,en,hz,he] of [['caseSensitive','区分大小写','Case-sensitive','Aa 和 aa 算不算同一个词','Is Aa the same as aa'],['matchWholeWords','匹配整个词','Match whole words','关键词要不要是完整的词','Match whole words only']]){const s2=Q(n);if(s2)cls(s2,'cww-sel');R(g5,t(zh,en),[s2],t(hz,he));}
     // 6 角色过滤：只对 / 不对（原生 character_exclusion）+ 原生多选。
@@ -652,7 +665,7 @@ export function createWorldPage(h) {
     const TRI={null:['跟随全局','Use global'],true:['是','Yes'],false:['否','No']};
     for(const n of ['caseSensitive','matchWholeWords','useGroupScoring'])relabel(NAT[n],TRI);
     relabel(NAT.entryLogicType,{0:['包含任意一个','Any of'],3:['全部包含','All of'],1:['不全包含','Not all'],2:['一个都不包含','None of']});
-    if(group){const i18n=group.getAttribute('data-i18n'),ph=group.getAttribute('placeholder');group.placeholder=t('例如：人物','e.g. Characters');if(i18n!==null)group.setAttribute('data-i18n',i18n.split(';').filter(k=>k&&!k.startsWith('[placeholder]')).join(';'));es.undo.push(()=>{ph===null?group.removeAttribute('placeholder'):group.setAttribute('placeholder',ph);i18n===null?group.removeAttribute('data-i18n'):group.setAttribute('data-i18n',i18n);});}
+    if(group){const i18n=group.getAttribute('data-i18n'),ph=group.getAttribute('placeholder');group.placeholder=t('例如：人物','e.g. Characters');const restoreI18n=editPlaceholderI18n(group,i18n);es.undo.push(()=>{ph===null?group.removeAttribute('placeholder'):group.setAttribute('placeholder',ph);restoreI18n();});}
     // 每组和原生默认值不同的项；收起时写在这一组标题行的右边。
     function changes(){const v=n=>NAT[n],chk=n=>!!v(n)?.checked,val=n=>String(v(n)?.value??'').trim(),o={rb:[],grp:[],timed:[],scan:[],cf:[],more:[]};
       if(chk('excludeRecursion'))o.rb.push(t('不会被其他条目触发','not triggered by others'));if(chk('preventRecursion'))o.rb.push(t('不触发其他条目','does not trigger others'));if(chk('delay_until_recursion'))o.rb.push(t('只在递归时触发','only during recursion'));if(chk('ignoreBudget'))o.rb.push(t('无视预算','ignore budget'));

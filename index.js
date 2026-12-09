@@ -1,10 +1,11 @@
-import { installIOSKeyboardScroll } from './ios-keyboard-scroll.js?v=2.0.185';
-import { installIOSComposerFocus } from './ios-composer-focus.js?v=2.0.185';
-import { parseRecentTime } from './recent-time.js?v=2.0.185';
-import { officialIcons as recentBadgeIcons } from './official-icons.js?v=2.0.185';
-import { installChatTools } from './chat-tools.js?v=2.0.185';
-import { preferencesFor, RELOAD_STORAGE_HINT, chatAvatarsVisible, setChatAvatarsVisible } from './preferences.js?v=2.0.185';
-import { tr } from './official-i18n.js?v=2.0.185';
+import { installIOSKeyboardScroll } from './ios-keyboard-scroll.js?v=2.0.186';
+import { installIOSComposerFocus } from './ios-composer-focus.js?v=2.0.186';
+import { parseRecentTime } from './recent-time.js?v=2.0.186';
+import { officialIcons as recentBadgeIcons } from './official-icons.js?v=2.0.186';
+import { installChatTools } from './chat-tools.js?v=2.0.186';
+import { preferencesFor, RELOAD_STORAGE_HINT, chatAvatarsVisible, setChatAvatarsVisible } from './preferences.js?v=2.0.186';
+import { tr } from './official-i18n.js?v=2.0.186';
+import { createTauriThemeOverlay, isTauriThemeHost } from './tauri-theme-overlay.js?v=2.0.186';
 /* Claude Web 2.0 —— SillyTavern 扩展形态入口。
  *
  * 【2026-08-10 更正】这个文件现在就是源码，直接改它。
@@ -20,12 +21,12 @@ import { tr } from './official-i18n.js?v=2.0.185';
  *   localStorage['claude-web:layout']  = 'auto' | 'pc' | 'mobile'   默认 auto
  */
 
-import { installStreamFollow } from "./stream-follow.js?v=2.0.185";
-import { installOfficialLayout } from "./official-layout.js?v=2.0.185";
-import { installHalloween } from "./halloween.js?v=2.0.185";
-import { buildClawdRig } from "./clawd-rig.js?v=2.0.185";
-import { installClawdRhythm } from "./clawd-rhythm.js?v=2.0.185";
-import { createClawdPile } from "./clawd-pile.js?v=2.0.185";
+import { installStreamFollow } from "./stream-follow.js?v=2.0.186";
+import { installOfficialLayout } from "./official-layout.js?v=2.0.186";
+import { installHalloween } from "./halloween.js?v=2.0.186";
+import { buildClawdRig } from "./clawd-rig.js?v=2.0.186";
+import { installClawdRhythm } from "./clawd-rhythm.js?v=2.0.186";
+import { createClawdPile } from "./clawd-pile.js?v=2.0.186";
 
 const CLAUDE_EXTENSION_MODE = true;
 
@@ -256,7 +257,10 @@ document.documentElement.dataset.claudeFont = CLAUDE_FONT;
 document.documentElement.dataset.claudeStructure = claudeReadSetting('structure', ['rail'], 'rail');
 document.documentElement.dataset.claudeClawd = claudeReadSetting('clawd', ['on','off'], 'on');
 document.documentElement.dataset.claudeClawdPile=claudeReadSetting('clawd-pile',['on','off'],'on');
-document.documentElement.dataset.claudeAvatars = claudeReadSetting('avatars', ['on','off'], 'on');
+const tauriChatAvatars = isTauriThemeHost(window);
+if (tauriChatAvatars) document.documentElement.dataset.claudeAvatarOverride = 'tauri';
+else delete document.documentElement.dataset.claudeAvatarOverride;
+document.documentElement.dataset.claudeAvatars = claudeReadSetting('avatars', ['on','off'], tauriChatAvatars ? 'auto' : 'on');
 /* 侧栏「最近」大小（design-flavor-v8，Lulu 2026-10-06）：s 紧凑 / m 标准 / l 大 / xl 特大（默认，Lulu 2026-10-06 定）。CSS 在 official-layout.css「53」块。 */
 document.documentElement.dataset.claudeRecents = claudeReadSetting('recents-size', ['s','m','l','xl'], 'xl');
 /* 最新回复两侧的左右切换 / 重新生成箭头（扩展自己加的，不是酒馆原生按钮）。手机上容易误触，可以关掉；
@@ -429,7 +433,7 @@ const CLAUDE_KEYBOARD_BUILD = {
      只改 CSS 内容、不改这个字符串，用户端（尤其 TauriTavern 这类会长期
      缓存磁盘资源的原生壳）拉到的还是旧样式表，看起来像"更新了但没修复"。
      以后只要改了 styles/*.css，这里必须跟着换一个新值。 */
-  id: '2.0.185-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
+  id: '2.0.186-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
     + '-' + CLAUDE_THEME_VARIANT + '-' + CLAUDE_LAYOUT + '-ext-local-fonts',
   mode: 'full',
 };
@@ -454,10 +458,10 @@ const CLAUDE_STYLE_HREF = CLAUDE_STYLE_URL.href;
 
 const officialStyle = document.createElement('link');
 officialStyle.rel = 'stylesheet';
-officialStyle.href = new URL('styles/official-layout.css?v=2.0.185-local-fonts', import.meta.url).href;
+officialStyle.href = new URL('styles/official-layout.css?v=2.0.186-local-fonts', import.meta.url).href;
 const localFontStyle = document.createElement('link');
 localFontStyle.rel = 'stylesheet';
-localFontStyle.href = new URL('styles/local-fonts.css?v=2.0.185', import.meta.url).href;
+localFontStyle.href = new URL('styles/local-fonts.css?v=2.0.186', import.meta.url).href;
 let optionalFontStyle;
 let optionalFontTimeout;
 
@@ -489,7 +493,7 @@ function removeOptionalChineseFonts() {
   optionalFontStyle = undefined;
 }
 document.documentElement.dataset.claudeEnabled = CLAUDE_ENABLED ? 'on' : 'off';
-const refinementStyle=document.createElement('link');refinementStyle.rel='stylesheet';refinementStyle.href=new URL('styles/interface-refinements.css?v=2.0.185',import.meta.url).href;if(CLAUDE_ENABLED)document.head.append(refinementStyle);
+const refinementStyle=document.createElement('link');refinementStyle.rel='stylesheet';refinementStyle.href=new URL('styles/interface-refinements.css?v=2.0.186',import.meta.url).href;if(CLAUDE_ENABLED)document.head.append(refinementStyle);
 if (CLAUDE_ENABLED) {
   document.head.append(localFontStyle);
   if (CLAUDE_UI_STYLE === 'web') document.head.append(officialStyle);
@@ -1138,6 +1142,8 @@ if (CLAUDE_ENABLED) {
   const INSTANCE_KEY = '__claudeIntegratedTheme';
   const STYLE_ID = 'claude-integrated-theme-live-style';
   const LAYER_ORDER_ID = 'claude-layer-order';
+  const tauriOverlay = extensionMode && !compatibilityMode && isTauriThemeHost(hostWindow)
+    ? createTauriThemeOverlay(hostDocument) : null;
   const OPTION_CLASS = 'claude-integrated-theme-option';
   const THEME_NAME = CLAUDE_THEME.name;
   const LIVE_CSS = typeof CLAUDE_LIVE_CSS !== 'undefined' ? CLAUDE_LIVE_CSS : CLAUDE_THEME.custom_css;
@@ -1167,6 +1173,7 @@ if (CLAUDE_ENABLED) {
   const pickerGestures = new Map();
   let writingPickers = false;
   let themeChoiceTimer = 0, nativeThemeChosen = false;
+  const tauriThemeOff = [];
   let foreignCss = [];
   try { const saved = JSON.parse(hostWindow.localStorage.getItem(FOREIGN_CSS_KEY) || '[]'); if (Array.isArray(saved)) foreignCss = saved.filter(x => typeof x === 'string').slice(-24); } catch { /* private storage */ }
   const WATCHDOG_KEY = '__claudeIntegratedThemeWatchdog';
@@ -1326,9 +1333,10 @@ if (CLAUDE_ENABLED) {
     if (!key || writingPickers || picker.localName !== 'toolcool-color-picker') return;
     if (Date.now() - (pickerGestures.get(picker.id) || 0) > 2000) return;
     const settings = getContext()?.powerUserSettings, value = event.detail?.rgba;
-    if (!settings || !isClaudeThemeName(settings.theme) || typeof value !== 'string' || !value) return;
+    if (!settings || (!tauriOverlay && !isClaudeThemeName(settings.theme)) || typeof value !== 'string' || !value) return;
     const variant = liveVariant();
     writeUserColors(variant, { ...userColorsFor(variant), [key]: value });
+    if (tauriOverlay) applyThemeValuesFor(variant);
   }
 
   // 取色器的色块要跟实际套上的颜色一致（切日夜、恢复默认后），否则用户看到的是上一套。
@@ -1352,8 +1360,8 @@ if (CLAUDE_ENABLED) {
   function resetUserColors(variant = liveVariant()) {
     writeUserColors(variant, {});
     const settings = getContext()?.powerUserSettings, theme = CLAUDE_THEMES[variant];
-    if (!settings || !theme || !isClaudeThemeName(settings.theme)) return false;
-    for (const key of USER_COLOR_KEYS) if (Object.hasOwn(theme, key)) settings[key] = theme[key];
+    if (!settings || !theme || (!tauriOverlay && !isClaudeThemeName(settings.theme))) return false;
+    if (!tauriOverlay) for (const key of USER_COLOR_KEYS) if (Object.hasOwn(theme, key)) settings[key] = theme[key];
     return applyThemeValuesFor(variant);
   }
 
@@ -1837,7 +1845,28 @@ if (CLAUDE_ENABLED) {
     return next;
   }
 
+  // Older CW wrote display-only names to the native setting without registering them.
+  // Repair only our own stale synthetic keys, never change actual chat/character bindings.
+  function repairTauriSyntheticTheme(context) {
+    const settings = context.powerUserSettings;
+    if (!isClaudeThemeName(settings.theme) && !isClaudeThemeName(settings.theme_fallback)) return;
+    const select = findThemeSelect();
+    if (!select?.options.length) return;
+    const nativeOptions = [...select.options].filter(option => !option.classList.contains(OPTION_CLASS) && !option.disabled && option.value);
+    const hasNative = name => nativeOptions.some(option => option.value === name);
+    const isGhost = name => isClaudeThemeName(name) && !hasNative(name);
+    if (!isGhost(settings.theme) && !isGhost(settings.theme_fallback)) return;
+    const candidate = [settings.theme_fallback, readRestorePoint()?.theme, settings.theme, select.value,
+      ...nativeOptions.map(option => option.value)].find(name => hasNative(name));
+    if (!candidate) return;
+    if (isGhost(settings.theme)) settings.theme = candidate;
+    if (isGhost(settings.theme_fallback)) settings.theme_fallback = candidate;
+    select.value = hasNative(settings.theme) ? settings.theme : candidate;
+    context.saveSettingsDebounced?.();
+  }
+
   function persistFullTheme({ resetTheme = false } = {}) {
+    if (tauriOverlay) return applyThemeValuesFor(liveVariant(), resetTheme);
     const context = getContext();
     const settings = context?.powerUserSettings;
     if (!settings) return null;
@@ -1873,6 +1902,14 @@ if (CLAUDE_ENABLED) {
     if (!theme) return false;
     const context = getContext();
     const settings = context?.powerUserSettings;
+    if (tauriOverlay) {
+      if (settings) repairTauriSyntheticTheme(context);
+      const colors = { ...theme, ...userColorsFor(variant) };
+      if (hostDocument.documentElement.dataset.claudeQuoteBodyColor !== 'off') colors.quote_text_color = colors.main_text_color;
+      // Host can apply its own theme (and native avatar policy) on CHAT_CHANGED.
+      // Only CW's visual layer stays active: native settings and bindings stay native.
+      return tauriOverlay.apply(theme.custom_css, colors);
+    }
     if (!settings) return false;
     const previousName = settings.theme;
     rememberRestorePoint(settings);
@@ -1984,6 +2021,7 @@ if (CLAUDE_ENABLED) {
     try { hostWindow.__claudeClawdInteraction?.destroy?.(); } catch { /* iframe may already be detaching */ }
     hostDocument.getElementById('form_sheld')?.style.removeProperty('--cl-mobile-composer-translate-y');
     hostDocument.getElementById(STYLE_ID)?.remove();
+    tauriOverlay?.destroy();
     hostDocument.getElementById(LAYER_ORDER_ID)?.remove();
     hostDocument.getElementById('claude-clawd-interaction-style')?.remove();
     hostDocument.querySelectorAll(`option.${OPTION_CLASS}`).forEach(option => option.remove());
@@ -2017,7 +2055,10 @@ if (CLAUDE_ENABLED) {
       '--cl-mobile-viewport-height',
       '--cl-mobile-viewport-top',
       '--clawd-signoff-image',
-    ]) hostDocument.documentElement.style.removeProperty(property);
+    ]) {
+      // The Tauri overlay did not write native inline theme variables.
+      if (!tauriOverlay || !property.startsWith('--SmartTheme')) hostDocument.documentElement.style.removeProperty(property);
+    }
   }
 
   /* Parent-realm fallback. TavernHelper 4.8.19 documents pagehide as the normal
@@ -2123,6 +2164,17 @@ if (CLAUDE_ENABLED) {
       watchCompatibilityLayers();
       return;
     }
+    if (tauriOverlay) {
+      persistFullTheme();
+      const context = getContext();
+      const events = [context?.eventTypes?.APP_READY, context?.eventTypes?.SETTINGS_LOADED].filter(Boolean);
+      const repair = () => { if (!destroyed && context?.powerUserSettings) repairTauriSyntheticTheme(context); };
+      for (const event of new Set(events)) {
+        context.eventSource?.on?.(event, repair);
+        tauriThemeOff.push(() => context.eventSource?.removeListener?.(event, repair));
+      }
+      return;
+    }
     const changed = persistFullTheme();
     if (changed === null && attempt < 12) {
       retryTimer = hostWindow.setTimeout(() => start(attempt + 1), 250);
@@ -2146,6 +2198,7 @@ if (CLAUDE_ENABLED) {
     compatibilityStyleOrderObserver = null;
     restoreCompatibilityLayers();
     destroyed = true;
+    for (const off of tauriThemeOff.splice(0)) off();
     if (retryTimer) hostWindow.clearTimeout(retryTimer);
     if (disableCheckTimer) hostWindow.clearTimeout(disableCheckTimer);
     if (runnerRemovalTimer) hostWindow.clearTimeout(runnerRemovalTimer);
@@ -2162,7 +2215,7 @@ if (CLAUDE_ENABLED) {
     restoreStyleAttributeRules();
     removeRuntimeArtifacts();
     if (hostWindow[INSTANCE_KEY] === api) delete hostWindow[INSTANCE_KEY];
-    if (restore && !compatibilityMode) restorePreviousTheme();
+    if (restore && !compatibilityMode && !tauriOverlay) restorePreviousTheme();
   }
 
   function markHostPageUnloading() {
@@ -2213,7 +2266,7 @@ if (CLAUDE_ENABLED) {
   hostWindow[INSTANCE_KEY] = api;
   const PICKER_GESTURES = ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'wheel'];
   if (!compatibilityMode) {
-    hostDocument.addEventListener('change', onNativeThemeChange, true);
+    if (!tauriOverlay) hostDocument.addEventListener('change', onNativeThemeChange, true);
     hostDocument.addEventListener('change', onPickerChange, true);
     for (const type of PICKER_GESTURES) hostDocument.addEventListener(type, onPickerGesture, { capture: true, passive: true });
   }

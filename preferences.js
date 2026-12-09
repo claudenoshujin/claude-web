@@ -39,22 +39,25 @@ export function preferencesFor(win = window) {
   return api;
 }
 
-// CW and the host each have an existing avatar preference. Reading never changes either.
+// A CW choice is independent from a native theme's per-chat avatar policy.
+// If no choice was made, inherit the actual host display policy.
 export function chatAvatarsVisible(doc) {
-  return doc.documentElement.dataset.claudeAvatars !== 'off' &&
-    !doc.body?.classList.contains('hideChatAvatars');
+  const preference = doc.documentElement.dataset.claudeAvatars;
+  const override = doc.documentElement.dataset.claudeAvatarOverride === 'tauri';
+  return (override && preference === 'on') || (preference !== 'off' && !doc.body?.classList.contains('hideChatAvatars'));
 }
 
 export function setChatAvatarsVisible(win, visible) {
   const doc = win.document, value = visible ? 'on' : 'off';
   preferencesFor(win).setItem('claude-web:avatars', value);
   doc.documentElement.dataset.claudeAvatars = value;
-  if (visible && doc.body?.classList.contains('hideChatAvatars')) {
+  // Ordinary SillyTavern keeps its native avatar control semantics.
+  if (doc.documentElement.dataset.claudeAvatarOverride !== 'tauri' && visible && doc.body?.classList.contains('hideChatAvatars')) {
     const native = doc.getElementById('hideChatAvatarsEnabled');
     if (native?.checked && !native.disabled) {
       native.checked = false;
-      native.dispatchEvent(new win.Event('input', {bubbles:true}));
-      native.dispatchEvent(new win.Event('change', {bubbles:true}));
+      native.dispatchEvent(new win.Event('input', { bubbles: true }));
+      native.dispatchEvent(new win.Event('change', { bubbles: true }));
     }
   }
 }

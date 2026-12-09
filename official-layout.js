@@ -1,16 +1,16 @@
-import { createBackgroundFilters } from './background-filters.js?v=2.0.185';
-import { createTTPanelRuntime } from './official-tt-panel-runtime.js?v=2.0.185';
-import { dropAfter, clearDropLine, showDropLine, guardSortDrag } from './settings-drop-target.js?v=2.0.185';
-import { watchTokens, tokenText } from './token-count.js?v=2.0.185';
-import { createSettingsScale } from './settings-scale.js?v=2.0.185';
-import { createFontWeightControl } from './font-weight.js?v=2.0.185';
-import { preferencesFor } from './preferences.js?v=2.0.185';
-import { officialIcons } from './official-icons.js?v=2.0.185';
-import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.185';
-import { retainRangeCounter } from './official-extension-settings.js?v=2.0.185';
-import { tr } from './official-i18n.js?v=2.0.185';
-import { normalizeSettingsSections } from './settings-sections.js?v=2.0.185';
-import { installDisplayState } from './display-state.js?v=2.0.185';
+import { createBackgroundFilters } from './background-filters.js?v=2.0.186';
+import { createTTPanelRuntime } from './official-tt-panel-runtime.js?v=2.0.186';
+import { dropAfter, clearDropLine, showDropLine, guardSortDrag } from './settings-drop-target.js?v=2.0.186';
+import { watchTokens, tokenText } from './token-count.js?v=2.0.186';
+import { createSettingsScale } from './settings-scale.js?v=2.0.186';
+import { createFontWeightControl } from './font-weight.js?v=2.0.186';
+import { preferencesFor } from './preferences.js?v=2.0.186';
+import { officialIcons } from './official-icons.js?v=2.0.186';
+import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.186';
+import { retainRangeCounter } from './official-extension-settings.js?v=2.0.186';
+import { tr } from './official-i18n.js?v=2.0.186';
+import { normalizeSettingsSections } from './settings-sections.js?v=2.0.186';
+import { installDisplayState } from './display-state.js?v=2.0.186';
 /* Live adaptation of design-v4. Native drawers stay beneath their toggles:
  * ST resolves toggle.parent().find('.drawer-content'), and plugins delegate to
  * their original containers. Never import the preview's snapshots or fake data.

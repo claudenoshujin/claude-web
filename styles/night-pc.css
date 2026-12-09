@@ -827,7 +827,8 @@ body.claude-generation-active #chat > .mes.last_mes[is_user="false"] .mes_text::
   transform:translateY(9px) scale(.82);
   transition-delay:0ms;
 }
-.mes[is_user="true"] .mesAvatarWrapper {
+html[data-claude-avatars="off"] .mes[is_user="true"] .mesAvatarWrapper,
+html:not([data-claude-avatar-override="tauri"][data-claude-avatars="on"]) body.hideChatAvatars .mes[is_user="true"] .mesAvatarWrapper {
   display:none !important;
 }
 .mes[is_user="true"]:not(:has(.edit_textarea)) .ch_name {
