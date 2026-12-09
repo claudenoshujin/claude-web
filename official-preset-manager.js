@@ -72,6 +72,7 @@ export function createPresetManagerPage({win,t,make,button,icon,move,cleanup,cre
     const cur=make('div','cw2 cw2-bar cw2-mbar cwp-bar');
     const title=make('h2','',t('预设','Presets'));
     const host=make('span','cwr-select-host');
+    const nativeRow=select?.parentElement;
     if(select)move(s,select,host);
     cur.append(title,host);
     if(save)move(s,save,cur);
@@ -108,6 +109,19 @@ export function createPresetManagerPage({win,t,make,button,icon,move,cleanup,cre
     }
     group.classList.add('cwp-header');
     group.append(cur);
+    // Advanced Preset 1.x mounts a shadow-DOM banner after the native select row.
+    // Preserve its own controls, carrier selection and placement in both load orders.
+    if(nativeRow){
+      let entry=null,watch=null;
+      const adopt=b=>{if(b?.localName!=='ap-preset-banner')return false;entry=b;cur.after(b);return true;};
+      if(!adopt(nativeRow.nextElementSibling)){
+        watch=new win.MutationObserver(()=>{if(adopt(host.nextElementSibling))watch.disconnect();});
+        watch.observe(cur,{childList:true});
+      }
+      cleanup(s,()=>{watch?.disconnect();const b=entry||host.nextElementSibling;
+        if(b?.localName==='ap-preset-banner'&&group.contains(b))nativeRow.after(b);
+      });
+    }
     cleanup(s,close);
     return cur;
   }

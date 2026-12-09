@@ -381,7 +381,7 @@ html[data-cw-v4] body #chat>.mes .mes_block{margin-left:0!important;padding-left
    html body:not(.clawd-welcome) #chat > .mes[is_user] … 的 42px 头像规则（含 min-width），
    这里带上同样的 :not(.clawd-welcome) 和 [is_user] 才压得过它，否则头像会盖住名字。 */
 html[data-cw-v4] body:not(.clawd-welcome) #chat>.mes[is_user] .mesAvatarWrapper .avatar,html[data-cw-v4] body:not(.clawd-welcome) #chat>.mes[is_user] .mesAvatarWrapper .avatar img{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;left:0!important;top:0!important;border-radius:50%!important}
-html[data-cw-v4] :is(html[data-claude-avatar-override="tauri"][data-claude-avatars="on"] body,html[data-claude-avatars]:not([data-claude-avatars="off"]) body:not(.hideChatAvatars)):not(.clawd-welcome) #chat>.mes[is_user="false"]>.mesAvatarWrapper{position:absolute!important;left:0!important;top:12px!important;width:28px!important;min-width:28px!important;height:28px!important;margin:0!important}
+html[data-cw-v4] :is(html[data-claude-avatar-override="tauri"][data-claude-avatars="on"] body,html[data-claude-avatars]:not([data-claude-avatars="off"]) body:not(.hideChatAvatars)):not(.clawd-welcome) #chat>.mes[is_user="false"]>.mesAvatarWrapper{position:absolute!important;left:var(--cw-assistant-card-x,0px)!important;top:calc(12px + var(--cw-assistant-card-y,0px))!important;width:28px!important;min-width:28px!important;height:28px!important;margin:0!important;z-index:1}
 html[data-cw-v4] :is(html[data-claude-avatar-override="tauri"][data-claude-avatars="on"] body,html[data-claude-avatars]:not([data-claude-avatars="off"]) body:not(.hideChatAvatars)):not(.clawd-welcome) #chat>.mes[is_user="false"] .ch_name{padding-left:38px!important;min-height:28px!important;align-items:center!important;margin-bottom:6px}
 html[data-cw-v4] body.cw-v4-group-chat #chat>.mes[is_user="false"] .ch_name{display:flex!important}
 html[data-cw-v4] body #chat .mes_text table{border-collapse:collapse!important;border:0!important}
@@ -2661,7 +2661,7 @@ html[data-cw-v4][data-claude-integrated-theme="night"] body #top-settings-holder
   html[data-cw-v4] .cw-menu.cw-recent-menu-list .cw-recent-ic{display:none!important}
   html[data-cw-v4] .cw-menu.cw-recent-menu-list .cw-menu-item.cw-menu-item{min-height:28px!important;padding:0 28px 0 10px!important;border-radius:6px!important}
   html[data-cw-v4] .cw-menu.cw-recent-menu-list .cw-menu-sep{margin:4px 6px!important}
-  html[data-cw-v4] :is(html[data-claude-avatar-override="tauri"][data-claude-avatars="on"] body,html[data-claude-avatars]:not([data-claude-avatars="off"]) body:not(.hideChatAvatars)):not(.clawd-welcome) #chat>.mes.mes[is_user="false"]>.mesAvatarWrapper{width:34px!important;min-width:34px!important;height:34px!important;top:9px!important}html[data-cw-v4] :is(html[data-claude-avatar-override="tauri"][data-claude-avatars="on"] body,html[data-claude-avatars]:not([data-claude-avatars="off"]) body:not(.hideChatAvatars)):not(.clawd-welcome) #chat>.mes.mes[is_user="false"] .mesAvatarWrapper .avatar,html[data-cw-v4] :is(html[data-claude-avatar-override="tauri"][data-claude-avatars="on"] body,html[data-claude-avatars]:not([data-claude-avatars="off"]) body:not(.hideChatAvatars)):not(.clawd-welcome) #chat>.mes.mes[is_user="false"] .mesAvatarWrapper .avatar img{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}html[data-cw-v4] :is(html[data-claude-avatar-override="tauri"][data-claude-avatars="on"] body,html[data-claude-avatars]:not([data-claude-avatars="off"]) body:not(.hideChatAvatars)):not(.clawd-welcome) #chat>.mes.mes[is_user="false"] .ch_name{padding-left:44px!important;min-height:34px!important}html[data-cw-v4] body #chat .mes.mes[is_user="false"] .ch_name .name_text{font-size:16px!important}html[data-cw-v4] body #chat .mes.mes[is_user="false"] .ch_name .timestamp{font-size:12.5px!important}
+  html[data-cw-v4] :is(html[data-claude-avatar-override="tauri"][data-claude-avatars="on"] body,html[data-claude-avatars]:not([data-claude-avatars="off"]) body:not(.hideChatAvatars)):not(.clawd-welcome) #chat>.mes.mes[is_user="false"]>.mesAvatarWrapper{width:34px!important;min-width:34px!important;height:34px!important;top:calc(9px + var(--cw-assistant-card-y,0px))!important}html[data-cw-v4] :is(html[data-claude-avatar-override="tauri"][data-claude-avatars="on"] body,html[data-claude-avatars]:not([data-claude-avatars="off"]) body:not(.hideChatAvatars)):not(.clawd-welcome) #chat>.mes.mes[is_user="false"] .mesAvatarWrapper .avatar,html[data-cw-v4] :is(html[data-claude-avatar-override="tauri"][data-claude-avatars="on"] body,html[data-claude-avatars]:not([data-claude-avatars="off"]) body:not(.hideChatAvatars)):not(.clawd-welcome) #chat>.mes.mes[is_user="false"] .mesAvatarWrapper .avatar img{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}html[data-cw-v4] :is(html[data-claude-avatar-override="tauri"][data-claude-avatars="on"] body,html[data-claude-avatars]:not([data-claude-avatars="off"]) body:not(.hideChatAvatars)):not(.clawd-welcome) #chat>.mes.mes[is_user="false"] .ch_name{padding-left:44px!important;min-height:34px!important}html[data-cw-v4] body #chat .mes.mes[is_user="false"] .ch_name .name_text{font-size:16px!important}html[data-cw-v4] body #chat .mes.mes[is_user="false"] .ch_name .timestamp{font-size:12.5px!important}
 }
 @media(max-width:700px){
   html[data-cw-v4] .cw-menu.cw-recent-menu-list.cw-recent-menu-list{width:190px!important}
@@ -3865,16 +3865,27 @@ html[data-cw-v4][data-claude-layout="mobile"] body:not(.clawd-welcome) #chat[dat
 /* SillyTavern's native chat_display choices, shared with the formal line. */
 html[data-cw-v4]{--cw-chat-surface:250,249,245}
 html[data-cw-v4][data-claude-integrated-theme="night"]{--cw-chat-surface:44,44,42}
-html[data-cw-v4] body.bubblechat #chat#chat>.mes[is_user=false] .mes_block{background:rgba(var(--cw-chat-surface),.9)!important;border:1px solid #9993!important;border-radius:20px!important;padding:20px 24px!important;max-width:94%!important}
+/* Share the card inset with the real assistant avatar; do not turn hidden avatars on. */
+html[data-cw-v4] body.bubblechat #chat>.mes[is_user=false]{--cw-card-px:24px;--cw-card-py:20px}
+html[data-cw-v4] body.documentstyle #chat>.mes[is_user=false]{--cw-card-px:34px;--cw-card-py:28px}
+html[data-cw-v4] body:is(.bubblechat,.documentstyle) #chat>.mes[is_user=false]{--cw-assistant-card-x:calc(var(--cw-card-px) + 1px);--cw-assistant-card-y:calc(var(--cw-card-py) + 1px)}
+html[data-cw-v4] body.bubblechat #chat#chat>.mes[is_user=false] .mes_block{background:rgba(var(--cw-chat-surface),.9)!important;border:1px solid #9993!important;border-radius:20px!important;padding:var(--cw-card-py) var(--cw-card-px)!important;max-width:94%!important}
 html[data-cw-v4] body.bubblechat #chat#chat>.mes[is_user=false] .mes_text{background:none!important;padding:0!important}
-html[data-cw-v4] body.documentstyle #chat#chat>.mes[is_user=false] .mes_block{background:rgba(var(--cw-chat-surface),.97)!important;border:1px solid #9994!important;border-radius:8px!important;padding:28px 34px!important;box-shadow:0 4px 12px #00000004!important}
+html[data-cw-v4] body.documentstyle #chat#chat>.mes[is_user=false] .mes_block{background:rgba(var(--cw-chat-surface),.97)!important;border:1px solid #9994!important;border-radius:8px!important;padding:var(--cw-card-py) var(--cw-card-px)!important;box-shadow:0 4px 12px #00000004!important}
 html[data-cw-v4] body.documentstyle #chat#chat>.mes[is_user=false] .ch_name::after{content:"　/　阅读稿";font:11px Arial;color:#a69580}
 html[data-cw-v4] body.documentstyle #chat#chat>.mes[is_user=false] .mes_text{font-family:Georgia,"Songti SC",serif!important;background:none!important;padding:0!important}
 html[data-cw-v4] body.documentstyle #chat#chat>.mes[is_user=true] .mes_text{background:none!important;border-radius:0!important;border-left:2px solid #b7896d!important;padding:6px 16px!important;max-width:100%!important;margin-left:0!important}
 @media(max-width:700px){
-  html[data-cw-v4] body.bubblechat #chat#chat>.mes[is_user=false] .mes_block{padding:16px 18px!important;max-width:100%!important}
-  html[data-cw-v4] body.documentstyle #chat#chat>.mes[is_user=false] .mes_block{padding:20px!important}
+  html[data-cw-v4] body.bubblechat #chat>.mes[is_user=false]{--cw-card-px:18px;--cw-card-py:16px}
+  html[data-cw-v4] body.documentstyle #chat>.mes[is_user=false]{--cw-card-px:20px;--cw-card-py:20px}
+  html[data-cw-v4] body.bubblechat #chat#chat>.mes[is_user=false] .mes_block{max-width:100%!important}
 }
+
+/* Let AP own the overlay and its scrolling until it closes. Clip also handles an already scrolled outer drawer. */
+html[data-cw-v4][data-cw-v4-settings] body #top-settings-holder #left-nav-panel#left-nav-panel.cw-v4-panel.ap-panel-covering.openDrawer:not(.closedDrawer){overflow:clip!important}
+
+/* The AP overlay already has a close action. The sibling shell must not intercept it. */
+html[data-cw-v4] #top-settings-holder:has(#left-nav-panel.ap-panel-covering.openDrawer) ~ #cw-v4-settings .cw-v4-close{visibility:hidden!important;pointer-events:none!important}
 
 /* 智绘姬旧版按 API 按钮高度定位；带滚动按钮的新版已自行对齐顶栏。 */
 html[data-cw-v4][data-claude-layout="mobile"]:not([data-claude-mode="compat"]) #st-chatu8-settings #ch-settings-modal > .st-chatu8-modal-content:not(:has(> .st-chatu8-settings-layout > #ch-scroll-top)) {

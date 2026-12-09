@@ -1,7 +1,7 @@
 import { watchTokens, tokenText } from './token-count.js?v=2.0.186';
 import { createMorePages } from './settings-more-pages.js?v=2.0.188';
 import { createV2dPages } from './settings-v2d.js?v=2.0.186';
-import { createPresetManagerPage } from './official-preset-manager.js?v=2.0.186';
+import { createPresetManagerPage } from './official-preset-manager.js?v=2.0.189';
 import { createInterfaceRefinements } from './official-interface-refinements.js?v=2.0.186';
 import { normalizeSettingsSections } from './settings-sections.js?v=2.0.186';
 /* Semantic live layouts, ported from design-v4 (redo.js / wi.js).
@@ -142,7 +142,7 @@ export function createDrawerLayouts({win,t,L,make,button,icon,openEditor,closeSe
   // asBtn(): a native control drawn as a text button.
   function act(s,n,label,plus,primary){if(!n)return n;n.classList.add('cw-v4-as-btn');if(primary)n.classList.add('cw-v4-primary');const text=make('span','cw-v4-action-label'+(plus?' cw-v4-plus':''),L(label));n.append(text);s.created.push(text);(s.buttons||=[]).push(n);return n;}
   function begin(root){const s=state(root);if(s.page)return null;const page=make('div','cw-v4-drawer-page');s.page=page;root.append(page);s.created.push(page);root.classList.add('cw-v4-reflow');return {s,page};}
-  function finish(s){const root=s.root,page=s.page,more=make('div','cw-v4-leftovers'),rest=make('div','cw-v4-native-rest');for(const n of [...root.childNodes])if(n!==page&&!(root.id==='AdvancedFormatting'&&n.nodeType===1&&n.id==='tt-assistant'))rest.append(n);// 2.0.281（稿 design-desk-align-v2）：原来只有一个孤零零的 ⋯，改成一行「其他设置 · 说明 · 打开」，点整行打开。
+  function finish(s){const root=s.root,page=s.page,more=make('div','cw-v4-leftovers'),rest=make('div','cw-v4-native-rest');for(const n of [...root.childNodes])if(n!==page&&!(root.id==='AdvancedFormatting'&&n.nodeType===1&&n.id==='tt-assistant')&&!(root.id==='left-nav-panel'&&n.localName==='ap-panel'))rest.append(n);// 2.0.281（稿 design-desk-align-v2）：原来只有一个孤零零的 ⋯，改成一行「其他设置 · 说明 · 打开」，点整行打开。
     const extra=button('',()=>openEditor(rest,t('其他设置','Additional settings')),'cw-v4-leftovers-row');extra.append(make('span','cw-lo-t',t('其他设置','Additional settings')),make('span','cw-lo-d',t('酒馆原来面板里还没排进上面分组的设置','Remaining native settings not placed above')),make('span','cw-lo-b',t('打开','Open')));extra.setAttribute('aria-label',t('其他设置','Additional settings'));extra.title=t('其他设置','Additional settings');more.append(extra,rest);page.append(more);s.rest=rest;s.more=more;refreshLeftovers(s);}
   // The fallback button appears only when real controls remain: panel pins,
   // doc links and icon labels of already-mapped toggles do not count.

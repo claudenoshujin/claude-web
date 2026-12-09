@@ -6,7 +6,7 @@ import { createSettingsScale } from './settings-scale.js?v=2.0.186';
 import { createFontWeightControl } from './font-weight.js?v=2.0.186';
 import { preferencesFor } from './preferences.js?v=2.0.186';
 import { officialIcons } from './official-icons.js?v=2.0.186';
-import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.188';
+import { createDrawerLayouts, actionLabel } from './official-drawers.js?v=2.0.189';
 import { retainRangeCounter } from './official-extension-settings.js?v=2.0.186';
 import { tr } from './official-i18n.js?v=2.0.186';
 import { normalizeSettingsSections } from './settings-sections.js?v=2.0.186';
@@ -1987,6 +1987,16 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
     on(doc,'change', e => { if (['chat_width_slider','chat_width_slider_counter'].includes(e.target.id)) deferChatWidth(); if (e.target.id === 'ui_language_select') schedule(); });
     on(doc,'focusout', e=>{if(e.target.id==='chat_width_slider_counter')deferChatWidth();});
     on(doc,'mouseup', e=>{if(e.target.id==='chat_width_slider_counter')deferChatWidth();});
+    // From AP's native extension button there is already an open drawer. Open the
+    // destination through CW before AP toggles its overlay, avoiding ST's async
+    // two-drawer switch (a transient closed class otherwise dismisses the overlay).
+    const beforeApOpen=e=>{
+      if(!enabled()||e.defaultPrevented||(e.type==='keydown'&&e.key!=='Enter'))return;
+      const trigger=e.target.closest?.('#advanced_preset_settings .menu_button[role="button"]');
+      if(!trigger?.querySelector('.fa-layer-group')||!doc.querySelector('#left-nav-panel > ap-panel'))return;
+      activate('left-nav-panel');
+    };
+    on(doc,'click',beforeApOpen,true);on(doc,'keydown',beforeApOpen,true);
     // Switching pages from the Claude sidebar: SillyTavern closes the open drawer, waits animation_duration, then
     // opens the new one, so for that wait the old page shows half-closed over the sidebar. Close it synchronously
     // first (same as activate()), so SillyTavern opens the new page in the same click.
@@ -2001,7 +2011,7 @@ export function installOfficialLayout(win = window, { defaultChatWidth = 55 } = 
       if(!e.isTrusted || isOpen(panel)) return;
       closeOtherPanels(panel);
     },true);
-    on(doc,'keydown', e => { if (e.key === 'Escape' && current && !selMenu && !doc.querySelector('dialog[open]') && !e.defaultPrevented) { closeSettings(); e.preventDefault(); } });
+    on(doc,'keydown', e => { if (e.key === 'Escape' && current && !selMenu && !current.matches('#left-nav-panel.ap-panel-covering') && !doc.querySelector('dialog[open]') && !e.defaultPrevented) { closeSettings(); e.preventDefault(); } });
     // 2.0.229 下拉列表（openSelMenu）：按下下拉时拦下原生列表；点外面 / 滚动 / 改窗口大小关掉；键盘在下面那个 Escape 处理之前先接。
     on(doc, 'mousedown', e => {
       const t = e.target;
