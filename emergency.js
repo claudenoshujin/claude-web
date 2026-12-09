@@ -2,7 +2,7 @@
 const RESTORE_KEY = 'claude-integrated-theme-restore:v2';
 const FILE_NAME = 'claude-web-safety-state-v1.json';
 const FILE_URL = '/user/files/' + FILE_NAME;
-const VERSION = '2.0.186';
+const VERSION = '2.0.187';
 const ROOT_URL = new URL('./', import.meta.url).href;
 function installedName() {
   const match = decodeURIComponent(new URL(ROOT_URL).pathname).match(/\/scripts\/extensions\/third-party\/([^/]+)\/$/);

@@ -187,8 +187,9 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
         toolbarClick=null;
       }
       if(!editable||!contentChanged)return true;
-      const handle=editorHandle(prompt);
-      if(handle&&handle.wrapper===editorFor(prompt))handle.flush();
+      const active=usableEditor();
+      const handle=active&&editorHandle(prompt);
+      if(handle?.wrapper===active&&active)handle.flush();
       contentChanged=false;
       if(prompt.value!==savedContent){ed.dirty=true;savedContent=prompt.value;}
       return true;
@@ -207,7 +208,9 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
     if(editable)contentActions.append(expand);
     secH(t('内容','Content'),contentActions);const c3=card(page);
     const tokenText=()=>{const tk=rowNow()?.querySelector('.prompt_manager_prompt_tokens')?.textContent.trim();return /\d/.test(tk||'')?t(`约 ${tk} Token`,`~${tk} tokens`):t('Token 尚未统计','Tokens not counted');};
-    let inline=null, editorObserver=null, editContext=null;
+    let inline=null, editorObserver=null, rendererObserver=null, editContext=null;
+    let observedRenderer=null, observedRoot=null, nativeHidden=null;
+    const nativeOverrides=new Map();
     const trackEditContext=e=>{
       if(e.type==='compositionstart')composing=true;
       if(e.type==='compositionend')composing=false;
@@ -215,6 +218,57 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
       queueSave(false);
     };
     const editorInput=editor=>(editor?.shadowRoot||editor)?.querySelector('.cm-content[contenteditable="true"]');
+    const usableEditor=()=>{
+      const editor=editorFor(prompt), input=editorInput(editor);
+      if(!editor?.isConnected||!input||editor.hidden)return null;
+      const style=win.getComputedStyle(editor);
+      return style.display!=='none'&&style.visibility==='visible'?editor:null;
+    };
+    // Host/ad-on editors may hide the original textarea before their renderer
+    // is mounted. Moving only the source would then open a blank CW editor.
+    // Keep the actual native form field, not a second editable copy.
+    const exposeNative=()=>{
+      if(!prompt?.isConnected)return;
+      const style=win.getComputedStyle(prompt);
+      for(const [key,value,needed] of [
+        ['display','block',style.display==='none'||prompt.hidden],
+        ['visibility','visible',style.visibility!=='visible'],
+      ]){
+        if(!needed)continue;
+        const current=prompt.style.getPropertyValue(key),priority=prompt.style.getPropertyPriority(key);
+        if(current===value&&priority==='important')continue;
+        nativeOverrides.set(key,{current,priority,value});
+        prompt.style.setProperty(key,value,'important');
+      }
+      if(prompt.hidden){
+        nativeHidden=prompt.getAttribute('hidden');
+        prompt.removeAttribute('hidden');
+      }
+      if((nativeOverrides.size||nativeHidden!==null)&&!prompt.hasAttribute('data-cwp-native-fallback'))prompt.setAttribute('data-cwp-native-fallback','');
+    };
+    const restoreVisibility=()=>{
+      if(!prompt)return;
+      for(const [key,{current,priority,value}] of nativeOverrides){
+        // Do not undo a newer style written by the host while CW was open.
+        if(prompt.style.getPropertyValue(key)!==value||prompt.style.getPropertyPriority(key)!=='important')continue;
+        if(current)prompt.style.setProperty(key,current,priority);
+        else prompt.style.removeProperty(key);
+      }
+      nativeOverrides.clear();
+      if(nativeHidden!==null&&!prompt.hasAttribute('hidden'))prompt.setAttribute('hidden',nativeHidden);
+      nativeHidden=null;
+      prompt.removeAttribute('data-cwp-native-fallback');
+    };
+    const watchRenderer=(editor,loading)=>{
+      const channel=loading?(editor?.shadowRoot||editor):null;
+      if(editor===observedRenderer&&channel===observedRoot)return;
+      rendererObserver?.disconnect();
+      observedRenderer=editor;observedRoot=channel;
+      if(!editor)return;
+      rendererObserver??=new win.MutationObserver(measureEditor);
+      rendererObserver.observe(editor,{attributes:true,attributeFilter:['hidden','style','class']});
+      if(channel)rendererObserver.observe(channel,{childList:true,subtree:true,attributes:channel===editor,attributeFilter:channel===editor?['hidden','style','class']:undefined});
+    };
     const setEditContext=next=>{
       if(editContext===next)return;
       for(const type of ['compositionstart','compositionend','textupdate']){
@@ -224,7 +278,9 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
       editContext=next;
     };
     const measureEditor=()=>{
-      const editor=editorFor(prompt);
+      const neighbor=editorFor(prompt),editor=usableEditor();
+      watchRenderer(neighbor,!!neighbor&&!editor);
+      if(editor)restoreVisibility();else exposeNative();
       setEditContext(editorInput(editor)?.editContext||null);
       if(!editor)return;
       cmLoading??=import(new URL('/scripts/tauri/codemirror-editor.js',win.location.href).href)
@@ -238,10 +294,13 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
       editorObserver?.disconnect();
       editorObserver=new win.MutationObserver(measureEditor);
       editorObserver.observe(host,{childList:true});
+      editorObserver.observe(prompt,{attributes:true,attributeFilter:['style','hidden']});
       measureEditor();
     };
     const focusEditor=()=>{
-      (editorInput(editorFor(prompt))||prompt).focus({preventScroll:true});
+      const editor=usableEditor();
+      if(!editor)exposeNative();
+      (editorInput(editor)||prompt).focus({preventScroll:true});
     };
     const trackContent=host=>{
       const isEditor=e=>e.target===prompt||editorFor(prompt)?.contains(e.target);
@@ -259,6 +318,8 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
           if(type==='compositionend')composing=false;
           // CodeMirror key commands can modify its document without emitting a DOM input event.
           if(e.target!==prompt||type==='input'||type==='compositionend')contentChanged=true;
+          // Keep an already-mounted but unavailable TT renderer from writing its stale document on native Save.
+          if(type==='input'&&e.target===prompt&&prompt.hasAttribute('data-cwp-native-fallback')&&!composing)editorHandle(prompt)?.reset?.();
           queueSave(false);
         },true);
       }
@@ -316,7 +377,8 @@ export function createPresetEdit({win,t,make,button,icon,phoneWide,onReady}) {
     let mhead=null;const shellHead=doc.querySelector('.cw-v4-shell .cw-v4-head');
     if(phoneWide()&&shellHead){mhead=make('div','cwr-mobile-head cww-mobile-head cwp-mobile-head');const bk=button('',()=>close?.click(),'cwr-head-back cww-head-back');bk.append(svg(ICO.back,1.9),make('span','',t('提示词','Prompts')));const right=make('span','cww-head-right');if(!isNew){const m2=button('',()=>{more.cwAnchor=m2;more.open=!more.open;},'cwr-head-action cww-head-ic');m2.append(dots());m2.setAttribute('aria-label',t('更多','More'));right.append(m2);}right.append(button(t('完成','Done'),()=>save?.click(),'cwr-head-action cww-head-done'));mhead.append(bk,make('h1',''),right);shellHead.append(mhead);}
     ed={page,moves,undo,closeBig,collectContent,contentForSave,mhead,scroll,scrollBox,id,desktop:!!dock,save,nativeClose:close,dirty:false,timer:0,
-      stopWatching:()=>{editorObserver?.disconnect();setEditContext(null);}};
+      stopWatching:()=>{editorObserver?.disconnect();rendererObserver?.disconnect();setEditContext(null);restoreVisibility();}};
+    if(editable&&prompt)measureEditor();
   }
   function close(replacing=false){
     const e=ed;if(!e)return;ed=null;win.clearTimeout(e.timer);e.stopWatching();e.closeBig();

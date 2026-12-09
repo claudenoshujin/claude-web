@@ -12,7 +12,7 @@ import { normalizeSettingsSections } from './settings-sections.js?v=2.0.186';
 import { createExtensionSettings, retainRangeCounter } from './official-extension-settings.js?v=2.0.186';
 import { createPresetList } from './official-preset-list.js?v=2.0.186';
 import { createWorldPage } from './official-world.js?v=2.0.186';
-import { createPresetEdit } from './official-preset-edit.js?v=2.0.186';
+import { createPresetEdit } from './official-preset-edit.js?v=2.0.187';
 import { createPromptScroll } from './official-prompt-scroll.js?v=2.0.186';
 import { createExtensionPanel } from './official-extension-panel.js?v=2.0.186';
 export function actionLabel(node,t){
