@@ -2,7 +2,7 @@
 // CW appearance must not pretend to be an entry in the host's private theme table.
 const variables = {
   main_text_color: '--SmartThemeBodyColor', italics_text_color: '--SmartThemeEmColor',
-  underline_text_color: '--SmartThemeUnderlineColor', quote_text_color: '--SmartThemeQuoteColor',
+  underline_text_color: '--SmartThemeUnderlineColor', quote_text_color: '--cw-chat-quote-color',
   blur_tint_color: '--SmartThemeBlurTintColor', chat_tint_color: '--SmartThemeChatTintColor',
   user_mes_blur_tint_color: '--SmartThemeUserMesBlurTintColor', bot_mes_blur_tint_color: '--SmartThemeBotMesBlurTintColor',
   shadow_color: '--SmartThemeShadowColor', border_color: '--SmartThemeBorderColor',

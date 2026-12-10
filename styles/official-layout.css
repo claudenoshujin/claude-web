@@ -387,8 +387,6 @@ html[data-cw-v4] body.cw-v4-group-chat #chat>.mes[is_user="false"] .ch_name{disp
 html[data-cw-v4] body #chat .mes_text table{border-collapse:collapse!important;border:0!important}
 html[data-cw-v4] body #chat .mes_text th, html[data-cw-v4] body #chat .mes_text td{border:0!important;border-bottom:1px solid var(--cw-v4-line)!important;background:none!important;padding:8px 14px 8px 0!important}
 html[data-cw-v4] body #chat .mes_text th{font-weight:500}
-html[data-cw-v4] body #chat .mes_text q{color:var(--SmartThemeQuoteColor)!important}
-html[data-cw-v4][data-claude-quote-body-color="on"] body #chat .mes_text q{color:inherit!important}
 .cw-v4-disclaimer{font-size:12.5px;color:var(--cw-v4-muted);padding:14px 0;text-align:left}
 .cw-v4-pref-page[hidden]{display:none!important}
 .cw-v4-pref-title{font-size:17px!important;font-weight:500!important;margin:0 0 20px!important}
@@ -2691,27 +2689,14 @@ html[data-cw-v4] body #top-settings-holder#top-settings-holder .cw-v4-panel.cw-v
 @media(min-width:701px){html[data-cw-v4] body:not(.clawd-welcome) #form_sheld#form_sheld{padding-right:0!important}}
 
 /* 51 2.0.297（design-flavor-v7，Lulu：确定键不改，其他按推荐）+ bug：
-   ① 酒馆助手的提示词查看器 / 变量管理器 / 日志查看器（.dialog-teleported）改成我们的面板样子：主题变量在窗口里重定义，标题条去橙色。
+   ① 酒馆助手浮窗只调整外框，不重定义酒馆变量或修改弹窗内容里的控件。
    ② 图库格子底色透明（原 #ececea 露成白边）。
    ③ bug：只放一个 .cw-v4-icon 的图标按钮偏右 3.5px（0 宽 ::before + gap 7px）→ gap 0。
    ④ bug：颜色选择器两层框——JS 设 button-width/height 22px，这里居中 + 内框淡边。
    ⑤ bug：夜间侧栏入口悬停 / 打开时、最近悬停还是日间的 #edece8 亮条 → 夜间 rgba(255,255,255,.07)。 */
-/* Tavern Helper floating dialogs (提示词查看器 / 变量管理器 / 日志查看器) → Claude-style panel */
-html[data-cw-v4] .dialog-teleported{--th-panel:#fff;--th-text:#141413;--th-muted:#73726c;--th-line:rgba(20,20,19,.1);--th-fill:#f3f3f1;--th-accent:#c96442;
-  --SmartThemeQuoteColor:var(--th-text);--SmartThemeBlurTintColor:var(--th-panel);--SmartThemeBorderColor:var(--th-line);--SmartThemeBodyColor:var(--th-text);--mainTextColor:var(--th-text);--grey5020a:var(--th-fill);--SmartThemeEmColor:var(--th-muted)}
-html[data-cw-v4][data-claude-integrated-theme="night"] .dialog-teleported{--th-panel:#262624;--th-text:#ece9e2;--th-muted:#a3a19b;--th-line:rgba(255,255,255,.1);--th-fill:#30302e;--th-accent:#d97757}
-html[data-cw-v4] .dialog-teleported>.TH-custom-tailwind[role=dialog]{border:1px solid var(--th-line);border-radius:12px!important;box-shadow:0 12px 40px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.08)!important;font-family:var(--cw-v4-font)}
-html[data-cw-v4] .dialog-teleported>.TH-custom-tailwind[role=dialog]>div:first-child{height:46px;padding:0 10px 0 16px!important;background:transparent!important;border-bottom:1px solid var(--th-line)}
-html[data-cw-v4] .dialog-teleported>.TH-custom-tailwind[role=dialog]>div:first-child>div:first-child{color:var(--th-text)!important;font:500 14.5px var(--cw-v4-font)!important}
-html[data-cw-v4] .dialog-teleported>.TH-custom-tailwind[role=dialog]>div:first-child>div:last-child{color:var(--th-muted)!important;gap:2px!important}
-html[data-cw-v4] .dialog-teleported>.TH-custom-tailwind[role=dialog]>div:first-child>div:last-child>*{width:30px;height:30px;font-size:14px!important;border-radius:8px}
-html[data-cw-v4] .dialog-teleported>.TH-custom-tailwind[role=dialog]>div:first-child>div:last-child>*:hover{background:var(--th-fill)!important;color:var(--th-text)}
-html[data-cw-v4] .dialog-teleported .text-\(--SmartThemeQuoteColor\).font-bold{font-weight:500!important}
-html[data-cw-v4] .dialog-teleported .bg-\(--grey5020a\){border-radius:10px}
-html[data-cw-v4] .dialog-teleported .text_pole{background:var(--th-panel)!important;border:1px solid var(--th-line)!important;border-radius:8px!important;color:var(--th-text)!important}
-html[data-cw-v4] .dialog-teleported .rounded-md.border{border-radius:10px!important}
-html[data-cw-v4] .dialog-teleported .fa-solid{color:var(--th-muted)}
-html[data-cw-v4] .dialog-teleported .fa-solid:hover{color:var(--th-text)}
+/* Tavern Helper: frame the host dialog only; its content and native palette stay untouched. */
+html[data-cw-v4] .dialog-teleported>.TH-custom-tailwind[role=dialog]{--cw-th-frame-line:rgba(20,20,19,.1);border:1px solid var(--cw-th-frame-line);border-radius:12px!important;box-shadow:0 12px 40px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.08)!important}
+html[data-cw-v4][data-claude-integrated-theme="night"] .dialog-teleported>.TH-custom-tailwind[role=dialog]{--cw-th-frame-line:rgba(255,255,255,.1)}
 /* gallery thumbnails: no light frame */
 html[data-cw-v4] body #gallery.cw-gal #dragGallery .nGY2GThumbnail.nGY2GThumbnail{background:transparent!important;border-radius:8px!important;overflow:hidden!important}
 html[data-cw-v4] body #top-settings-holder#top-settings-holder .menu_button:has(>.cw-v4-icon:only-child), html[data-cw-v4] body #top-settings-holder#top-settings-holder .right_menu_button:has(>.cw-v4-icon:only-child), html[data-cw-v4] body #top-settings-holder#top-settings-holder .fa-solid:has(>.cw-v4-icon:only-child), html[data-cw-v4] body #top-settings-holder#top-settings-holder .fa-regular:has(>.cw-v4-icon:only-child){gap:0!important}

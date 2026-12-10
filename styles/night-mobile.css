@@ -165,9 +165,6 @@ body {
 .mes_text em, .mes_reasoning em {
   color:var(--cw-em) !important;
 }
-.mes_text q, .mes_reasoning q {
-  color:var(--cw-mark) !important;
-}
 .mes_text h1, .mes_text h2, .mes_text h3, .mes_reasoning h1, .mes_reasoning h2, .mes_reasoning h3 {
   color:var(--cw-text-body) !important;
   font-family:var(--cl-serif) !important;
@@ -331,16 +328,16 @@ select, textarea:not(#send_textarea), input[type="text"], input[type="number"], 
 input[type="checkbox"], input[type="radio"] {
   accent-color:var(--cw-mark);
 }
-button, .menu_button, .inline-drawer-toggle {
+:where(#top-settings-holder,#form_sheld,#options,#extensionsMenu) :is(button,.menu_button,.inline-drawer-toggle):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .cwx-native *, .cwex-settings *)) {
   border-radius:var(--cw-radius-10) !important;
 }
-.menu_button, .inline-drawer-toggle, .paginationjs-pages li {
+:where(#top-settings-holder,#form_sheld,#options,#extensionsMenu) :is(.menu_button,.inline-drawer-toggle,.paginationjs-pages li):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .cwx-native *, .cwex-settings *)) {
   color:var(--cw-text-body) !important;
   background:var(--cw-surface-input) !important;
   border-color:var(--cw-rule-hairline) !important;
   box-shadow:none !important;
 }
-.menu_button:hover, .inline-drawer-toggle:hover, .paginationjs-pages li:hover {
+:where(#top-settings-holder,#form_sheld,#options,#extensionsMenu) :is(.menu_button,.inline-drawer-toggle,.paginationjs-pages li):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .cwx-native *, .cwex-settings *)):hover {
   background:var(--cw-surface-hover) !important;
   border-color:var(--cw-rule-strong) !important;
 }
@@ -1040,7 +1037,7 @@ html:not([data-claude-avatar-override="tauri"][data-claude-avatars="on"]) body.h
   color:var(--cw-text-body) !important;
   background:var(--cw-surface-input) !important;
 }
-:is( .drawer-content, .inline-drawer-content, .popup, .popup-content, .options-content, #options, #extensionsMenu ) :is(button,.menu_button,.inline-drawer-toggle,.icon-button) {
+:is(:is(#top-settings-holder .drawer-content,#top-settings-holder .inline-drawer-content,#options,#extensionsMenu) :is(button,.menu_button,.inline-drawer-toggle,.icon-button), dialog.popup :is(.popup-button-ok,.popup-button-cancel,.popup-button-close)):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .cwx-native *, .cwex-settings *)) {
   min-height:32px;
   border:1px solid var(--cw-rule-hairline) !important;
   border-radius:var(--cw-radius-9) !important;
@@ -1051,15 +1048,15 @@ html:not([data-claude-avatar-override="tauri"][data-claude-avatars="on"]) body.h
   letter-spacing:-.004em;
   transition:background 130ms ease,border-color 130ms ease,color 130ms ease,transform 130ms ease;
 }
-:is( .drawer-content, .inline-drawer-content, .popup, .popup-content, .options-content, #options, #extensionsMenu ) :is(button,.menu_button,.inline-drawer-toggle,.icon-button):hover {
+:is(:is(#top-settings-holder .drawer-content,#top-settings-holder .inline-drawer-content,#options,#extensionsMenu) :is(button,.menu_button,.inline-drawer-toggle,.icon-button), dialog.popup :is(.popup-button-ok,.popup-button-cancel,.popup-button-close)):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .cwx-native *, .cwex-settings *)):hover {
   color:var(--cw-text-body) !important;
   background:var(--cw-surface-hover) !important;
   border-color:var(--cw-rule-strong) !important;
 }
-:is( .drawer-content, .inline-drawer-content, .popup, .popup-content, .options-content, #options, #extensionsMenu ) :is(button,.menu_button,.inline-drawer-toggle,.icon-button):active {
+:is(:is(#top-settings-holder .drawer-content,#top-settings-holder .inline-drawer-content,#options,#extensionsMenu) :is(button,.menu_button,.inline-drawer-toggle,.icon-button), dialog.popup :is(.popup-button-ok,.popup-button-cancel,.popup-button-close)):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .cwx-native *, .cwex-settings *)):active {
   transform:scale(.975);
 }
-:is( .drawer-content, .inline-drawer-content, .popup, .popup-content, .options-content, #options, #extensionsMenu ) :is(button,.menu_button,.inline-drawer-toggle,.icon-button) > .fa-solid, :is( .drawer-content, .inline-drawer-content, .popup, .popup-content, .options-content, #options, #extensionsMenu ) :is(button,.menu_button,.inline-drawer-toggle,.icon-button) > .fa-regular, :is( .drawer-content, .inline-drawer-content, .popup, .popup-content, .options-content, #options, #extensionsMenu ) :is(button,.menu_button,.inline-drawer-toggle,.icon-button) > .fa-brands {
+:is(:is(#top-settings-holder .drawer-content,#top-settings-holder .inline-drawer-content,#options,#extensionsMenu) :is(button,.menu_button,.inline-drawer-toggle,.icon-button), dialog.popup :is(.popup-button-ok,.popup-button-cancel,.popup-button-close)):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .cwx-native *, .cwex-settings *)) > .fa-solid, :is(:is(#top-settings-holder .drawer-content,#top-settings-holder .inline-drawer-content,#options,#extensionsMenu) :is(button,.menu_button,.inline-drawer-toggle,.icon-button), dialog.popup :is(.popup-button-ok,.popup-button-cancel,.popup-button-close)):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .cwx-native *, .cwex-settings *)) > .fa-regular, :is(:is(#top-settings-holder .drawer-content,#top-settings-holder .inline-drawer-content,#options,#extensionsMenu) :is(button,.menu_button,.inline-drawer-toggle,.icon-button), dialog.popup :is(.popup-button-ok,.popup-button-cancel,.popup-button-close)):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .cwx-native *, .cwex-settings *)) > .fa-brands {
   width:15px !important;
   min-width:15px;
   color:var(--cw-text-muted) !important;
@@ -1119,7 +1116,7 @@ html:not([data-claude-avatar-override="tauri"][data-claude-avatars="on"]) body.h
   font-size:.78em !important;
   line-height:1.4;
 }
-:is(.settings-tabs,.tabs,.tab-bar) .tab, :is(.settings-tabs,.tabs,.tab-bar) .tab-button, :is(.settings-tabs,.tabs,.tab-bar) .settings-tab {
+:where(#top-settings-holder,#form_sheld,#options,#extensionsMenu) :is(.settings-tabs,.tabs,.tab-bar):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .cwx-native *, .cwex-settings *)) .tab, :where(#top-settings-holder,#form_sheld,#options,#extensionsMenu) :is(.settings-tabs,.tabs,.tab-bar):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .cwx-native *, .cwex-settings *)) .tab-button, :where(#top-settings-holder,#form_sheld,#options,#extensionsMenu) :is(.settings-tabs,.tabs,.tab-bar):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .cwx-native *, .cwex-settings *)) .settings-tab {
   color:var(--cw-text-muted) !important;
   background:transparent !important;
   border:0 !important;
@@ -1128,7 +1125,7 @@ html:not([data-claude-avatar-override="tauri"][data-claude-avatars="on"]) body.h
   font-size:.86em !important;
   font-weight:500;
 }
-:is(.settings-tabs,.tabs,.tab-bar) :is(.tab,.tab-button,.settings-tab):is(:hover,.active,.selected) {
+:where(#top-settings-holder,#form_sheld,#options,#extensionsMenu) :is(.settings-tabs,.tabs,.tab-bar):not(:where(.dialog-teleported *, .TH-custom-tailwind *, [data-v-app] *, .cwx-native *, .cwex-settings *)) :is(.tab,.tab-button,.settings-tab):is(:hover,.active,.selected) {
   color:var(--cw-text-body) !important;
   background:var(--cw-surface-input) !important;
 }
@@ -1326,12 +1323,12 @@ html:not([data-claude-avatar-override="tauri"][data-claude-avatars="on"]) body.h
   font-weight:700 !important;
   line-height:14px !important;
 }
-.mes_text q, .mes_reasoning q, .mes_text .quote, .mes_reasoning .quote {
-  color:var(--SmartThemeQuoteColor, var(--cw-text-body)) !important;
-  -webkit-text-fill-color:currentColor !important;
+/* Do not override .quote classes or text fill in addon-provided spoiler markup. */
+:is(.mes_text,.mes_reasoning) q:where(:not([class],[style])) {
+  color:var(--cw-chat-quote-color, var(--SmartThemeQuoteColor, var(--cw-text-body)));
 }
-.mes_text q::before, .mes_text q::after, .mes_reasoning q::before, .mes_reasoning q::after {
-  color:var(--cw-text-muted) !important;
+:is(.mes_text,.mes_reasoning) q:where(:not([class],[style]))::before, :is(.mes_text,.mes_reasoning) q:where(:not([class],[style]))::after {
+  color:var(--cw-text-muted);
   opacity:.82;
 }
 html body #chat .mes .mes_reasoning :is(code,kbd,samp,.inline-code,.inlineCode,[class*="inline-code"]), html body #chat .mes .mes_reasoning :is(code,kbd,samp,.inline-code,.inlineCode) * {

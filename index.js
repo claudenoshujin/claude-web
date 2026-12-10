@@ -5,7 +5,7 @@ import { officialIcons as recentBadgeIcons } from './official-icons.js?v=2.0.186
 import { installChatTools } from './chat-tools.js?v=2.0.186';
 import { preferencesFor, RELOAD_STORAGE_HINT, chatAvatarsVisible, setChatAvatarsVisible } from './preferences.js?v=2.0.186';
 import { tr } from './official-i18n.js?v=2.0.186';
-import { createTauriThemeOverlay, isTauriThemeHost } from './tauri-theme-overlay.js?v=2.0.186';
+import { createTauriThemeOverlay, isTauriThemeHost } from './tauri-theme-overlay.js?v=2.0.192';
 /* Claude Web 2.0 —— SillyTavern 扩展形态入口。
  *
  * 【2026-08-10 更正】这个文件现在就是源码，直接改它。
@@ -433,7 +433,7 @@ const CLAUDE_KEYBOARD_BUILD = {
      只改 CSS 内容、不改这个字符串，用户端（尤其 TauriTavern 这类会长期
      缓存磁盘资源的原生壳）拉到的还是旧样式表，看起来像"更新了但没修复"。
      以后只要改了 styles/*.css，这里必须跟着换一个新值。 */
-  id: '2.0.191-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
+  id: '2.0.192-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
     + '-' + CLAUDE_THEME_VARIANT + '-' + CLAUDE_LAYOUT + '-ext-local-fonts',
   mode: 'full',
 };
@@ -458,7 +458,7 @@ const CLAUDE_STYLE_HREF = CLAUDE_STYLE_URL.href;
 
 const officialStyle = document.createElement('link');
 officialStyle.rel = 'stylesheet';
-officialStyle.href = new URL('styles/official-layout.css?v=2.0.189-local-fonts', import.meta.url).href;
+officialStyle.href = new URL('styles/official-layout.css?v=2.0.192-local-fonts', import.meta.url).href;
 const localFontStyle = document.createElement('link');
 localFontStyle.rel = 'stylesheet';
 localFontStyle.href = new URL('styles/local-fonts.css?v=2.0.186', import.meta.url).href;
@@ -1827,21 +1827,23 @@ if (CLAUDE_ENABLED) {
         next.custom_css = base ? String(values.custom_css ?? '') + css.slice(base.custom_css.length) : css;
       }
     }
-    /* 引号颜色的先后：「引号用正文颜色」开着时这条规则优先（跟随正文，含用户改的正文色）；
-       关着时用户在这一套里存的引号色优先；都没有时沿用旧规则——保留当前不是 CW 默认的引号色，
-       但另一套（日 / 夜）存的用户引号色不跨过来。 */
-    if (hostDocument.documentElement.dataset.claudeQuoteBodyColor !== 'off') {
-      next.quote_text_color = next.main_text_color ?? values.quote_text_color;
-      return next;
-    }
+    // “引号跟正文色”只决定消息区 plain q 的样式，不能改酒馆的原生强调色。
+    // 扩展选项卡、按钮和浮窗也用这个强调色。旧 CW 已把它改成正文色时，
+    // 从启用前的原生快照恢复；没有可信快照时不猜一种颜色。
     if (userColors.quote_text_color) return next;
     const current = settings?.quote_text_color;
-    const defaults = typeof CLAUDE_THEMES !== 'undefined'
-      ? Object.values(CLAUDE_THEMES).map(theme => theme?.quote_text_color).filter(Boolean)
-      : [values.quote_text_color].filter(Boolean);
-    const isClaudeDefault = defaults.some(value => valuesMatch(current, value));
-    const fromOtherSet = Object.values(colorStore).some(set => set && valuesMatch(set.quote_text_color, current));
-    if (current != null && current !== '' && !isClaudeDefault && !fromOtherSet) next.quote_text_color = current;
+    const colorKey = value => typeof value === 'string' ? value.replace(/\s+/g, '').toLowerCase() : '';
+    const key = colorKey(current);
+    const fromCwTheme = isClaudeThemeName(settings?.theme);
+    const defaults = Object.values(CLAUDE_THEMES).map(theme => colorKey(theme.quote_text_color));
+    const fromCwBody = fromCwTheme && (defaults.includes(key) || key === colorKey(settings?.main_text_color));
+    const fromOtherSet = fromCwTheme && Object.values(colorStore).some(set => set && colorKey(set.quote_text_color) === key);
+    if (key && !fromCwBody && !fromOtherSet) next.quote_text_color = current;
+    else {
+      const native = readRestorePoint();
+      if (native && !isClaudeThemeName(native.theme) && colorKey(native.quote_text_color)) next.quote_text_color = native.quote_text_color;
+      else delete next.quote_text_color;
+    }
     return next;
   }
 
@@ -1904,8 +1906,9 @@ if (CLAUDE_ENABLED) {
     const settings = context?.powerUserSettings;
     if (tauriOverlay) {
       if (settings) repairTauriSyntheticTheme(context);
-      const colors = { ...theme, ...userColorsFor(variant) };
-      if (hostDocument.documentElement.dataset.claudeQuoteBodyColor !== 'off') colors.quote_text_color = colors.main_text_color;
+      const customColors = userColorsFor(variant);
+      // Keep the host accent for extensions. User quote colors belong to CW chat only.
+      const colors = { ...theme, ...customColors, quote_text_color: customColors.quote_text_color };
       // Host can apply its own theme (and native avatar policy) on CHAT_CHANGED.
       // Only CW's visual layer stays active: native settings and bindings stay native.
       return tauriOverlay.apply(theme.custom_css, colors);
@@ -3444,8 +3447,8 @@ if (CLAUDE_ENABLED) {
         display: none !important;
       }
 
-      html[data-claude-quote-body-color="on"] body.${READY_CLASS} #chat :is(.mes_text,.mes_reasoning) :is(q,.quote) {
-        color: var(--cw-text-body, var(--SmartThemeBodyColor)) !important;
+      html[data-claude-quote-body-color="on"] body.${READY_CLASS} #chat :is(.mes_text,.mes_reasoning) q:where(:not([class],[style])) {
+        color:inherit;
       }
 
       body.${READY_CLASS}.${GENERATING_CLASS} #chat #typing_indicator.typing_indicator {
