@@ -1,7 +1,7 @@
 // iOS mobile layout: decide each gesture once; keep native long-press selection.
 export function installIOSKeyboardScroll({win,enabled,keyboardTarget,reset}) {
   const doc=win.document,root=doc.documentElement;
-  let open=false,touching=false,point=null,timer=0,syncRaf=0,stopped=false;
+  let open=false,touching=false,point=null,timer=0,syncRaf=0,stopped=false,lastGuard=null,lastLock=null;
   const style=doc.createElement('style');
   style.textContent=`html[data-cw-ios-scroll-guard],html[data-cw-ios-scroll-guard] body{background-color:var(--cl-canvas,#1f1f1e)!important}
 html[data-cw-ios-keyboard-lock],html[data-cw-ios-keyboard-lock] body{overscroll-behavior:none!important}
@@ -12,7 +12,8 @@ html[data-cw-ios-keyboard-lock] :is(#bg1,#bg_custom,#bg_animation){background:va
   const sync=()=>{
     const on=enabled(),layout=Math.max(root.clientHeight,win.innerHeight||0);
     open=on&&layout-(win.visualViewport?.height||layout)>80&&(keyboardTarget(doc.activeElement)||open);
-    root.toggleAttribute('data-cw-ios-scroll-guard',on);root.toggleAttribute('data-cw-ios-keyboard-lock',open);
+    if(lastGuard!==on){lastGuard=on;root.toggleAttribute('data-cw-ios-scroll-guard',on);}
+    if(lastLock!==open){lastLock=open;root.toggleAttribute('data-cw-ios-keyboard-lock',open);}
     if(!open)clear();
   };
   const displaced=()=>Math.abs(win.scrollX)>1||Math.abs(win.scrollY)>1||Math.abs(win.visualViewport?.offsetTop||0)>1;

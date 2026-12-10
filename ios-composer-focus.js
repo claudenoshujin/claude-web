@@ -13,15 +13,19 @@ export function installIOSComposerFocus({win, enabled, prepare}) {
     const t = event.touches[0];
     tap = {input, id:t.identifier, x:t.clientX, y:t.clientY, at:win.performance.now()};
   };
+  const findTouch = (list, id) => {
+    for (let i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
+    return null;
+  };
   const move = event => {
     if (!tap) return;
-    const t = [...event.touches].find(t => t.identifier === tap.id);
-    if (event.touches.length !== 1 || !t || Math.hypot(t.clientX-tap.x, t.clientY-tap.y) > 15) tap = null;
+    const t = event.touches.length === 1 ? findTouch(event.touches, tap.id) : null;
+    if (!t || Math.hypot(t.clientX-tap.x, t.clientY-tap.y) > 15) tap = null;
   };
   const end = event => {
     const current = tap; tap = null;
     if (!current || !enabled() || !event.isTrusted || !event.cancelable || event.defaultPrevented || event.touches.length || win.performance.now()-current.at > 800) return;
-    if (![...event.changedTouches].some(t => t.identifier === current.id)) return;
+    if (!findTouch(event.changedTouches, current.id)) return;
     const input = current.input;
     if (!input.isConnected || input.disabled || input.readOnly || doc.activeElement === input || event.target !== input) return;
     event.preventDefault();

@@ -152,6 +152,7 @@ export function installStreamFollow({ win, doc, getContext, enabled }) {
     readRestoredPosition();
     chat.querySelectorAll('.mes iframe').forEach(watchRestoredFrame);
   }
+  let visibleRegionRaf = 0;
   const updateVisibleRegion = () => {
     const root = doc.documentElement;
     if (!enabled()) { root.style.removeProperty(visibleProperty); visibleHeight = 0; return; }
@@ -163,8 +164,12 @@ export function installStreamFollow({ win, doc, getContext, enabled }) {
     root.style.setProperty(visibleProperty, height + 'px');
     requestNativeBottom();
   };
-  win.addEventListener('resize', updateVisibleRegion);
-  win.visualViewport?.addEventListener('resize', updateVisibleRegion);
+  const scheduleVisibleRegion = () => {
+    if (visibleRegionRaf || destroyed) return;
+    visibleRegionRaf = win.requestAnimationFrame(() => { visibleRegionRaf = 0; if (!destroyed) updateVisibleRegion(); });
+  };
+  win.addEventListener('resize', scheduleVisibleRegion, { passive: true });
+  win.visualViewport?.addEventListener('resize', scheduleVisibleRegion, { passive: true });
   const pause = () => {
     if (following) counts.pauses += 1;
     following = false;
@@ -319,8 +324,9 @@ export function installStreamFollow({ win, doc, getContext, enabled }) {
       endTouch();
       observer.disconnect();
       stopRestoring();
-      win.removeEventListener('resize', updateVisibleRegion);
-      win.visualViewport?.removeEventListener('resize', updateVisibleRegion);
+      if (visibleRegionRaf) { win.cancelAnimationFrame(visibleRegionRaf); visibleRegionRaf = 0; }
+      win.removeEventListener('resize', scheduleVisibleRegion);
+      win.visualViewport?.removeEventListener('resize', scheduleVisibleRegion);
       doc.documentElement.style.removeProperty(visibleProperty);
       for (const { type, fn } of listeners) chat.removeEventListener(type, fn);
       for (const { type, fn } of subscriptions) {
