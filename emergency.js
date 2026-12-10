@@ -2,7 +2,7 @@
 const RESTORE_KEY = 'claude-integrated-theme-restore:v2';
 const FILE_NAME = 'claude-web-safety-state-v1.json';
 const FILE_URL = '/user/files/' + FILE_NAME;
-const VERSION = '2.0.190';
+const VERSION = '2.0.191';
 const ROOT_URL = new URL('./', import.meta.url).href;
 function installedName() {
   const match = decodeURIComponent(new URL(ROOT_URL).pathname).match(/\/scripts\/extensions\/third-party\/([^/]+)\/$/);
@@ -288,7 +288,8 @@ export async function installSafety() {
     shadow.querySelector('[data-action=retry]').onclick=()=>api.recover();
     enableButton.onclick=()=>api.enable();
     shadow.querySelector('[data-action=uninstall]').onclick=()=>api.uninstall();
-    placeSafety = () => {
+    let lastFloating = null, placeSafetyRaf = 0;
+    const applySafetyPlacement = () => {
       const columns = document.getElementById('extensions_settings2') || document.getElementById('extensions_settings');
       const parent = showRecovery
         ? document.getElementById('rm_extensions_block') || columns
@@ -297,21 +298,34 @@ export async function installSafety() {
       // action over chat. Actual safety errors may still use the old fallback.
       if (!parent && (showRecovery || !stateResolved)) { host.remove(); return; }
       const target = parent || document.body;
-      host.style.position = parent ? '' : 'fixed';
-      host.style.bottom = parent ? '' : '12px';
-      host.style.right = parent ? '' : '12px';
-      host.style.maxWidth = parent ? '' : 'min(420px, calc(100vw - 24px))';
-      host.style.maxHeight = parent ? '' : '50vh';
-      host.style.overflowY = parent ? '' : 'auto';
-      host.style.zIndex = parent ? '' : '2147483647';
+      const floating = !parent;
+      if (lastFloating !== floating) {
+        lastFloating = floating;
+        host.style.position = floating ? 'fixed' : '';
+        host.style.bottom = floating ? '12px' : '';
+        host.style.right = floating ? '12px' : '';
+        host.style.maxWidth = floating ? 'min(420px, calc(100vw - 24px))' : '';
+        host.style.maxHeight = floating ? '50vh' : '';
+        host.style.overflowY = floating ? 'auto' : '';
+        host.style.zIndex = floating ? '2147483647' : '';
+      }
       if (host.parentElement !== target && !host.contains(target)) {
         if (showRecovery) target.prepend(host);
         else target.append(host);
       }
     };
+    placeSafety = applySafetyPlacement;
+    const schedulePlaceSafety = () => {
+      if (host.isConnected) {
+        const cur = host.parentElement;
+        if (showRecovery ? cur?.id === 'rm_extensions_block' : cur?.matches?.('#claude-web-settings .inline-drawer-content')) return;
+      }
+      if (placeSafetyRaf) return;
+      placeSafetyRaf = requestAnimationFrame(() => { placeSafetyRaf = 0; applySafetyPlacement(); });
+    };
     syncRecoveryEntry();
     syncBusy();
-    new MutationObserver(placeSafety).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+    new MutationObserver(schedulePlaceSafety).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
   }
   const api = {get state(){return state}, get busy(){return busy}, get removal(){return removal},
     persist(...args) { if(busy) return Promise.reject(new Error('安全操作正在进行，请稍后重试')); return run('保存安全状态',()=>persist(...args)); },

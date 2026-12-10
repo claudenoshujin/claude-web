@@ -363,17 +363,14 @@ export function installOfficialWeb(win = window) {
     if (form && !form.querySelector(':scope > .cw-web-proj')) form.append(deco(make('div', 'cw-web-proj cw-web-x', `<span>${t('项目', 'Project')}</span>` + SV(P.down))));
   };
 
-  if (!doc.getElementById('cw-web-style')) {
-    const link = doc.createElement('link'); link.id = 'cw-web-style'; link.rel = 'stylesheet';
-    link.href = new URL('styles/official-web.css?v=2.0.186', import.meta.url).href; doc.head.insertBefore(link, doc.getElementById('cw-rail-layout-style'));
-  }
   let raf = 0;
-  const schedule = () => { if (!raf) raf = win.requestAnimationFrame(() => { raf = 0; ensure(); }); };
-  const mos = [];
-  const watch = (node, opts) => { if (!node) return; const mo = new win.MutationObserver(schedule); mo.observe(node, opts); mos.push(mo); };
-  watch(root, { attributes: true, attributeFilter: ['data-cw-v4', 'data-claude-enabled', 'data-claude-structure', 'data-claude-skin', 'data-claude-layout'] });
-  watch(doc.body, { childList: true });
   let holderSeen = null, recSeen = null;
+  const mos = [];
+  const schedule = () => {
+    watchHolder();
+    if (!raf) raf = win.requestAnimationFrame(() => { raf = 0; ensure(); });
+  };
+  const watch = (node, opts) => { if (!node) return; const mo = new win.MutationObserver(schedule); mo.observe(node, opts); mos.push(mo); };
   const watchHolder = () => {
     // 侧栏的直接子节点（装饰被删后补回）+ 最近列表的重绘；不看整棵子树，打开的设置页里的增删与这里无关。
     const h = doc.getElementById('top-settings-holder');
@@ -381,12 +378,24 @@ export function installOfficialWeb(win = window) {
     const rec = h?.querySelector('.clawd-rail-recents');
     if (rec && rec !== recSeen) { recSeen = rec; watch(rec, { childList: true, subtree: true }); }
   };
-  const tick = () => { watchHolder(); schedule(); };
-  win.addEventListener('resize', schedule);
-  const boot = win.setInterval(tick, 1000);
+  if (!doc.getElementById('cw-web-style')) {
+    const link = doc.createElement('link'); link.id = 'cw-web-style'; link.rel = 'stylesheet';
+    link.addEventListener('load', schedule, { once: true });
+    link.href = new URL('styles/official-web.css?v=2.0.186', import.meta.url).href; doc.head.insertBefore(link, doc.getElementById('cw-rail-layout-style'));
+  }
+  watch(root, { attributes: true, attributeFilter: ['data-cw-v4', 'data-claude-enabled', 'data-claude-structure', 'data-claude-skin', 'data-claude-layout'] });
+  watch(doc.body, { childList: true });
+  let boot = 0;
+  const tick = () => {
+    if (doc.hidden) return;
+    schedule();
+    if (holderSeen?.isConnected && recSeen?.isConnected && boot) { win.clearInterval(boot); boot = 0; }
+  };
+  win.addEventListener('resize', schedule, { passive: true });
+  boot = win.setInterval(tick, 1000);
   tick();
   return () => {
-    win.clearInterval(boot); win.removeEventListener('resize', schedule);
+    if (boot) win.clearInterval(boot); win.removeEventListener('resize', schedule);
     mos.forEach(m => m.disconnect()); if (raf) win.cancelAnimationFrame(raf); teardown(); doc.getElementById('cw-web-style')?.remove();
   };
 }
