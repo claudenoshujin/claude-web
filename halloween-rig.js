@@ -8,7 +8,9 @@
    - 实色像素画成小图挂在每层的 ::before 上（最近邻放大，不糊不漏缝），只有跟变量走的颜色还用 box-shadow（2.0.297）；
    - 动作的 CSS 按需生成：一次全生成约 500KB，改成播到哪个才生成哪个（cssFor；id 加 -m 是镜像版）。 */
 
-const RB = 'html[data-cw-halloween="on"] button.clawd-signoff-button.clawd-composer-clawd';
+const ROOT = 'html[data-cw-halloween="on"]';
+const BUTTON = 'button.clawd-signoff-button.clawd-composer-clawd';
+const RB = `${ROOT} ${BUTTON}`;
 
 export function buildHalloweenRig() {
   /* ════════════════════════════════════════════════════════════════════
@@ -722,7 +724,7 @@ export function buildHalloweenRig() {
     css += pxBeforeCSS();
     // 基础眨眼：4.4 秒一轮，不被动作占用眼睛帧的时候一直在跑
     const o = pxDecl('eyes', 'open'), h = pxDecl('eyes', 'half'), s = pxDecl('eyes', 'shut');
-    css += `${RB}[data-clr-eye="half"] .clr-p-eyes{${h}}\n${RB}[data-clr-eye="shut"] .clr-p-eyes{${s}}\n`;
+    css += `${ROOT}:where(:not([data-claude-motion="off"])) ${BUTTON}[data-clr-eye="half"] .clr-p-eyes{${h}}\n${ROOT}:where(:not([data-claude-motion="off"])) ${BUTTON}[data-clr-eye="shut"] .clr-p-eyes{${s}}\n`;
     // 待机呼吸：只有两只钳子起伏，平滑地抬 1 格再放下，身体和眼睛不动（Lulu 2026-09-24 定）。
     //   整只上下沉一格像深蹲；整只细微缩放在输入框那个尺寸下不到 1 屏幕像素，看不出来，所以都不用。
     //   钳子以前是一格一格跳（step-end），看着卡，现在走平滑缓动；代价是中途落在半格上，边缘会略虚。
@@ -732,7 +734,8 @@ export function buildHalloweenRig() {
     css += `${RB} .clr-p-sym{transform-origin:${(BOX[0] + ORIGIN.sym[0] + .5) * PX}px ${(BOX[1] + ORIGIN.sym[1] + 2.5) * PX}px}\n`;
     // z-index:2：影子（z 1）在弹性层外面（见 makeRig），弹性层自成一层压在影子上面
     css += `${RB} .clr-flex{position:absolute;left:0;top:0;z-index:2;transform-origin:${FLEX_ORIGIN[0]}px ${FLEX_ORIGIN[1]}px}\n`;
-    css += `${RB} .clr-p-clawL,${RB} .clr-p-clawR{animation:clrh-breathe-claw ${B}ms ease-in-out infinite}\n`;
+    css += `${RB} .clr-p-clawL,${RB} .clr-p-clawR{animation:var(--cw-clawd-passive-breathe, clrh-breathe-claw ${B}ms ease-in-out infinite)}\n`;
+    css += `${ROOT}[data-claude-motion="off"] ${BUTTON}{--cw-clawd-passive-breathe:none}\n`;
     // 播动作时呼吸停掉（动作自己管身体），只留眨眼；动作规则写在后面，会覆盖这几条
     css += `${RB}[data-clawd-clip] .clr-p-body,${RB}[data-clawd-clip] .clr-p-clawL,${RB}[data-clawd-clip] .clr-p-clawR,${RB}[data-clawd-clip] .clr-flex{animation:none}\n`;
     return css;

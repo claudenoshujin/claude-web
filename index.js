@@ -23,8 +23,8 @@ import { createTauriThemeOverlay, isTauriThemeHost } from './tauri-theme-overlay
 
 import { installStreamFollow } from "./stream-follow.js?v=2.0.186";
 import { installOfficialLayout } from "./official-layout.js?v=2.0.189";
-import { installHalloween } from "./halloween.js?v=2.0.186";
-import { buildClawdRig } from "./clawd-rig.js?v=2.0.186";
+import { installHalloween } from "./halloween.js?v=2.0.191";
+import { buildClawdRig } from "./clawd-rig.js?v=2.0.191";
 import { installClawdRhythm } from "./clawd-rhythm.js?v=2.0.186";
 import { createClawdPile } from "./clawd-pile.js?v=2.0.186";
 
@@ -433,7 +433,7 @@ const CLAUDE_KEYBOARD_BUILD = {
      只改 CSS 内容、不改这个字符串，用户端（尤其 TauriTavern 这类会长期
      缓存磁盘资源的原生壳）拉到的还是旧样式表，看起来像"更新了但没修复"。
      以后只要改了 styles/*.css，这里必须跟着换一个新值。 */
-  id: '2.0.190-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
+  id: '2.0.191-official-layout-' + (CLAUDE_COMPAT_MODE ? 'compat' : 'full')
     + '-' + CLAUDE_THEME_VARIANT + '-' + CLAUDE_LAYOUT + '-ext-local-fonts',
   mode: 'full',
 };

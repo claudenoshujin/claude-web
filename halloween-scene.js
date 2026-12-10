@@ -1,6 +1,6 @@
 import { halloweenIcons as I, halloweenIconWeight as IW } from './halloween-icons.js?v=2.0.186';
 import { createHalloweenSprites } from './halloween-sprites.js?v=2.0.186';
-import { buildHalloweenRig } from './halloween-rig.js?v=2.0.186';
+import { buildHalloweenRig } from './halloween-rig.js?v=2.0.191';
 import { halloweenCSS, iconRules } from './halloween-style.js?v=2.0.186';
 import { halloweenPileCells } from './halloween-pile.js?v=2.0.186';
 

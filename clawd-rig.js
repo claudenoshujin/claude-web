@@ -663,7 +663,7 @@ export function buildClawdRig() {
       if (tc.sc) emit('s', st => `scale:${st.sc}`, true);
       if (tc.r) emit('r', st => `rotate:${st.r}deg`, true);
       if (tc.a) emit('a', st => `opacity:${st.a}`, true);
-      const base = part === 'eyes' ? 'clr-blink 4400ms step-end infinite, ' : '';
+      const base = part === 'eyes' ? 'var(--cw-clawd-passive-blink, clr-blink 4400ms step-end infinite), ' : '';
       rules.push(`${RB}[data-clawd-clip="${clip.id}"] .clr-p-${part}{animation:${base}${anims.join(', ')}}`);
     }
     // 整体平移（走路）；没有平移也生成一条，用来接 animationend
@@ -710,6 +710,8 @@ export function buildClawdRig() {
       css += `${RB} .clr-p-${part}{z-index:${REST_Z[part]};${pxDecl(part, REST_F[part])}}\n`;
     }
     css += pxBeforeCSS();
+    // Motion-off removes only passive tracks, including blink alongside a live action; action tracks still play.
+    css += `html[data-claude-motion="off"] ${RB}{--cw-clawd-passive-blink:none;--cw-clawd-passive-breathe:none}\n`;
     // 基础眨眼：4.4 秒一轮，不被动作占用眼睛帧的时候一直在跑
     const o = pxDecl('eyes', 'open'), h = pxDecl('eyes', 'half'), s = pxDecl('eyes', 'shut');
     css += `@keyframes clr-blink{0%{${o}}${pct(4000, 4400)}{${h}}${pct(4100, 4400)}{${s}}${pct(4200, 4400)}{${h}}${pct(4300, 4400)}{${o}}100%{${o}}}\n`;
@@ -718,13 +720,13 @@ export function buildClawdRig() {
     //   钳子以前是一格一格跳（step-end），看着卡，现在走平滑缓动；代价是中途落在半格上，边缘会略虚。
     const B = 3200, in0 = 1400, in1 = 2600;
     css += `@keyframes clr-breathe-claw{0%{transform:translate(0,0)}${pct(in0, B)}{transform:translate(0,-${PX}px)}${pct(in1, B)}{transform:translate(0,0)}100%{transform:translate(0,0)}}\n`;
-    css += `${RB} .clr-p-eyes{animation:clr-blink 4400ms step-end infinite}\n`;
+    css += `${RB} .clr-p-eyes{animation:var(--cw-clawd-passive-blink, clr-blink 4400ms step-end infinite)}\n`;
     css += `${RB} .clr-p-sym{transform-origin:${(BOX[0] + ORIGIN.sym[0] + .5) * PX}px ${(BOX[1] + ORIGIN.sym[1] + 2.5) * PX}px}\n`;
     // z-index:2：影子（z 1）在弹性层外面（见 makeRig），弹性层自成一层压在影子上面
     css += `${RB} .clr-flex{position:absolute;left:0;top:0;z-index:2;transform-origin:${FLEX_ORIGIN[0]}px ${FLEX_ORIGIN[1]}px}\n`;
-    css += `${RB} .clr-p-clawL,${RB} .clr-p-clawR{animation:clr-breathe-claw ${B}ms ease-in-out infinite}\n`;
+    css += `${RB} .clr-p-clawL,${RB} .clr-p-clawR{animation:var(--cw-clawd-passive-breathe, clr-breathe-claw ${B}ms ease-in-out infinite)}\n`;
     // 播动作时呼吸停掉（动作自己管身体），只留眨眼；动作规则写在后面，会覆盖这几条
-    css += `${RB}[data-clawd-clip] .clr-p-body,${RB}[data-clawd-clip] .clr-p-clawL,${RB}[data-clawd-clip] .clr-p-clawR,${RB}[data-clawd-clip] .clr-flex{animation:none}\n${RB}[data-clawd-clip] .clr-p-eyes{animation:clr-blink 4400ms step-end infinite}\n`;
+    css += `${RB}[data-clawd-clip] .clr-p-body,${RB}[data-clawd-clip] .clr-p-clawL,${RB}[data-clawd-clip] .clr-p-clawR,${RB}[data-clawd-clip] .clr-flex{animation:none}\n${RB}[data-clawd-clip] .clr-p-eyes{animation:var(--cw-clawd-passive-blink, clr-blink 4400ms step-end infinite)}\n`;
     return css;
   }
   /* ════════════════════════════════════════════════════════════════════
