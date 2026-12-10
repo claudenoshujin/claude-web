@@ -3,9 +3,9 @@
   "loading_order": 100,
   "requires": [],
   "optional": [],
-  "js": "loader-2.0.189.js",
+  "js": "loader-2.0.190.js",
   "author": "lulu",
-  "version": "2.0.189",
+  "version": "2.0.190",
   "homePage": "https://github.com/claudenoshujin/claude-web",
   "auto_update": true
 }
