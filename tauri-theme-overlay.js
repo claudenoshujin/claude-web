@@ -12,6 +12,14 @@ export function isTauriThemeHost(win) {
     || win.location?.hostname === 'tauri.localhost' || win.location?.protocol === 'tauri:');
 }
 
+// Luker proxies power_user.custom_css via a setter that writes back to the active
+// theme JSON on disk. Writing CW's theme values directly would overwrite the user's
+// theme file, so use the non-destructive overlay mode on such hosts as well.
+export function hasProxiedCustomCssThemeHost(settings) {
+  if (!settings || typeof settings !== 'object') return false;
+  return typeof Object.getOwnPropertyDescriptor(settings, 'custom_css')?.set === 'function';
+}
+
 export function createTauriThemeOverlay(doc) {
   let sheet, style, activeCss;
   return {

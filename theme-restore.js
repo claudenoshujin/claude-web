@@ -1,5 +1,6 @@
 // Native saveSettings catches HTTP errors, so its resolved promise alone is not
 // a persistence acknowledgement. Read back the saved theme before reloading.
+import { hasProxiedCustomCssThemeHost } from './tauri-theme-overlay.js?v=2.0.192';
 const activeSaves = new WeakMap();
 const SAVE_CONFIRM_TIMEOUT_MS = 15000;
 
@@ -40,6 +41,8 @@ export async function saveRestoredTheme(hostWindow, context, expected) {
   }
   checkDeadline();
   const sameInstance = !!native && native.eventSource === context.eventSource && typeof native.saveSettings === 'function';
+  const proxiedCustomCss = hasProxiedCustomCssThemeHost(context?.powerUserSettings);
+  const readBackKeys = Object.keys(expected).filter(key => !(proxiedCustomCss && key === 'custom_css'));
   const readBack = async () => {
     const response = await hostWindow.fetch(new URL('/api/settings/get', base), {
       method: 'POST',
@@ -52,7 +55,7 @@ export async function saveRestoredTheme(hostWindow, context, expected) {
     checkDeadline();
     const saved = typeof result.settings === 'string' ? JSON.parse(result.settings) : result.settings;
     const actual = saved?.power_user;
-    return !!actual && Object.keys(expected).every(key => JSON.stringify(actual[key]) === JSON.stringify(expected[key]));
+    return !!actual && readBackKeys.every(key => JSON.stringify(actual[key]) === JSON.stringify(expected[key]));
   };
   if (sameInstance) {
     utils?.cancelDebounce?.(context.saveSettingsDebounced);
@@ -140,19 +143,25 @@ export async function recoverPendingThemeRestore(hostWindow) {
   // reload. Recover only the captured theme fields, then reload after readback.
   for (let attempt = 0; attempt < 3; attempt++) {
     const settings = context.powerUserSettings;
+    const proxiedCustomCss = hasProxiedCustomCssThemeHost(settings);
+    const applySnapshot = proxiedCustomCss
+      ? Object.fromEntries(Object.entries(snapshot).filter(([k]) => k !== 'custom_css'))
+      : snapshot;
     const select = hostWindow.document.querySelector('#themes, #theme_select');
-    if (select && [...select.options].some(option => option.value === snapshot.theme)) {
-      select.value = snapshot.theme;
+    if (select && [...select.options].some(option => option.value === applySnapshot.theme)) {
+      select.value = applySnapshot.theme;
       select.dispatchEvent(new hostWindow.Event('change', {bubbles: true}));
     }
-    Object.assign(settings, snapshot);
-    const customCss = hostWindow.document.querySelector('#customCSS, #custom_css');
-    if (customCss) {
-      customCss.value = settings.custom_css || '';
-      hostWindow.jQuery?.(customCss).trigger('input');
+    Object.assign(settings, applySnapshot);
+    if (!proxiedCustomCss) {
+      const customCss = hostWindow.document.querySelector('#customCSS, #custom_css');
+      if (customCss) {
+        customCss.value = settings.custom_css || '';
+        hostWindow.jQuery?.(customCss).trigger('input');
+      }
     }
     try {
-      await saveRestoredTheme(hostWindow, context, snapshot);
+      await saveRestoredTheme(hostWindow, context, applySnapshot);
       if (hostWindow.localStorage.getItem(key) !== raw || hostWindow.localStorage.getItem('claude-web:enabled') !== 'off') return false;
       await hostWindow.__claudeSafety?.confirmRestore(raw, safetyId);
       hostWindow.localStorage.removeItem(key);

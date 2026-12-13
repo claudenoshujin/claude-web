@@ -1,4 +1,5 @@
 // Independent of CW's theme, layout and main-module imports.
+import { hasProxiedCustomCssThemeHost } from './tauri-theme-overlay.js?v=2.0.192';
 const RESTORE_KEY = 'claude-integrated-theme-restore:v2';
 const FILE_NAME = 'claude-web-safety-state-v1.json';
 const FILE_URL = '/user/files/' + FILE_NAME;
@@ -125,10 +126,13 @@ export async function installSafety() {
     const bridge = window.SillyTavern;
     const settings = (bridge?.getContext?.() || bridge)?.powerUserSettings;
     if (!settings) return null;
-    if (settings.theme && !/^Claude Web/.test(settings.theme)) return JSON.parse(JSON.stringify(Object.fromEntries(THEME_FIELDS.map(key=>[key,settings[key]]))));
+    const proxiedCustomCss = hasProxiedCustomCssThemeHost(settings);
+    const fields = proxiedCustomCss ? THEME_FIELDS.filter(key => key !== 'custom_css') : THEME_FIELDS;
+    if (settings.theme && !/^Claude Web/.test(settings.theme)) return JSON.parse(JSON.stringify(Object.fromEntries(fields.map(key=>[key,settings[key]]))));
     const select = document.querySelector('#themes, #theme_select');
     const native = select && [...select.options].find(option => !option.disabled && option.value && !/^Claude Web/.test(option.value) && !/select|choose|选择/i.test(option.textContent));
     if (!native) return null;
+    if (proxiedCustomCss) return {theme:native.value};
     // With no snapshot we cannot reconstruct the user's previous theme.
     // Keep custom CSS intact and select an explicit native fallback.
     const css = settings.custom_css || '';

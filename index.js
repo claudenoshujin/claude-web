@@ -5,7 +5,7 @@ import { officialIcons as recentBadgeIcons } from './official-icons.js?v=2.0.186
 import { installChatTools } from './chat-tools.js?v=2.0.186';
 import { preferencesFor, RELOAD_STORAGE_HINT, chatAvatarsVisible, setChatAvatarsVisible } from './preferences.js?v=2.0.186';
 import { tr } from './official-i18n.js?v=2.0.186';
-import { createTauriThemeOverlay, isTauriThemeHost } from './tauri-theme-overlay.js?v=2.0.192';
+import { createTauriThemeOverlay, hasProxiedCustomCssThemeHost, isTauriThemeHost } from './tauri-theme-overlay.js?v=2.0.192';
 /* Claude Web 2.0 —— SillyTavern 扩展形态入口。
  *
  * 【2026-08-10 更正】这个文件现在就是源码，直接改它。
@@ -1142,8 +1142,16 @@ if (CLAUDE_ENABLED) {
   const INSTANCE_KEY = '__claudeIntegratedTheme';
   const STYLE_ID = 'claude-integrated-theme-live-style';
   const LAYER_ORDER_ID = 'claude-layer-order';
-  const tauriOverlay = extensionMode && !compatibilityMode && isTauriThemeHost(hostWindow)
-    ? createTauriThemeOverlay(hostDocument) : null;
+  let tauriOverlay = null;
+  function ensureThemeOverlay(settings = hostWindow.SillyTavern?.getContext?.()?.powerUserSettings) {
+    if (tauriOverlay || !extensionMode || compatibilityMode) return tauriOverlay;
+    if (isTauriThemeHost(hostWindow) || hasProxiedCustomCssThemeHost(settings)) {
+      tauriOverlay = createTauriThemeOverlay(hostDocument);
+      hostDocument.removeEventListener('change', onNativeThemeChange, true);
+    }
+    return tauriOverlay;
+  }
+  ensureThemeOverlay();
   const OPTION_CLASS = 'claude-integrated-theme-option';
   const THEME_NAME = CLAUDE_THEME.name;
   const LIVE_CSS = typeof CLAUDE_LIVE_CSS !== 'undefined' ? CLAUDE_LIVE_CSS : CLAUDE_THEME.custom_css;
@@ -1868,9 +1876,9 @@ if (CLAUDE_ENABLED) {
   }
 
   function persistFullTheme({ resetTheme = false } = {}) {
-    if (tauriOverlay) return applyThemeValuesFor(liveVariant(), resetTheme);
     const context = getContext();
     const settings = context?.powerUserSettings;
+    if (ensureThemeOverlay(settings)) return applyThemeValuesFor(liveVariant(), resetTheme);
     if (!settings) return null;
 
     const previousName = settings.theme;
@@ -1904,7 +1912,7 @@ if (CLAUDE_ENABLED) {
     if (!theme) return false;
     const context = getContext();
     const settings = context?.powerUserSettings;
-    if (tauriOverlay) {
+    if (ensureThemeOverlay(settings)) {
       if (settings) repairTauriSyntheticTheme(context);
       const customColors = userColorsFor(variant);
       // Keep the host accent for extensions. User quote colors belong to CW chat only.
@@ -2167,7 +2175,7 @@ if (CLAUDE_ENABLED) {
       watchCompatibilityLayers();
       return;
     }
-    if (tauriOverlay) {
+    if (ensureThemeOverlay(getContext()?.powerUserSettings)) {
       persistFullTheme();
       const context = getContext();
       const events = [context?.eventTypes?.APP_READY, context?.eventTypes?.SETTINGS_LOADED].filter(Boolean);

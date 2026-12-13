@@ -1,4 +1,5 @@
 import { saveRestoredTheme, hostScriptLoads } from './theme-restore.js?v=2.0.186';
+import { hasProxiedCustomCssThemeHost } from './tauri-theme-overlay.js?v=2.0.192';
 
 // Candidate (not published): CW no longer locks onto a fingerprint-verified
 // native preset. It applies its own bundled copy of the stock "Dark Lite"
@@ -118,9 +119,17 @@ export async function prepareNativeTheme(hostWindow = window, {restoreFields = [
   const settings = context.powerUserSettings;
   // Restore target: the user's own theme fields. Fall back to the bundled
   // Dark Lite only when the current theme already belongs to CW or is unknown.
-  const original = clone(Object.fromEntries(restoreFields.map(key => [key, settings[key]])));
+  const proxiedCustomCss = hasProxiedCustomCssThemeHost(settings);
+  const fields = proxiedCustomCss ? restoreFields.filter(key => key !== 'custom_css') : restoreFields;
+  const original = clone(Object.fromEntries(fields.map(key => [key, settings[key]])));
   const usable = typeof original.theme === 'string' && original.theme && !isClaudeTheme(original.theme);
   const restore = usable ? original : clone(BUILTIN_DARK_LITE);
+  if (proxiedCustomCss) {
+    delete restore.custom_css;
+    // Hosts like Luker proxy power_user.custom_css back to the active theme JSON on disk.
+    // Leave native theme settings untouched; index.js will render CW via overlay mode.
+    return {ready:true, theme:restore.theme, manual:false, restore, restoreSource: usable ? 'original' : 'builtin'};
+  }
   // Base CW runs on: bundled Dark Lite values; no preset lookup, no fingerprint.
   const base = clone(BUILTIN_DARK_LITE);
   if (typeof settings.hideChatAvatars_enabled === 'boolean') base.hideChatAvatars_enabled = settings.hideChatAvatars_enabled;
