@@ -1211,13 +1211,35 @@ html[data-cw-settings-unified] :is(body.charListGrid .cw2-char-list #rm_print_ch
 }
 
 /* Grid cards: keep legacy list widths and creator notes from displacing the name. */
-html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>.character_select :is(.character_select_container,.character_name_block,.ch_name) {
+html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>:is(.character_select,.group_select) :is(.character_select_container,.group_select_container,.character_name_block,.ch_name) {
   min-width:0!important; width:100%!important; max-width:100%!important; box-sizing:border-box;
 }
-html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>.character_select .ch_name {
+html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>:is(.character_select,.group_select) .ch_name {
   text-align:center!important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>.character_select .ch_description {display:none!important}
+
+/* Grid content must fit the column, even when list styles add long tags or group metadata. */
+html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>:is(.character_select,.group_select) .tags_inline {
+  box-sizing:border-box; width:100%!important; min-width:0; max-width:100%!important; justify-content:center;
+  max-height:44px!important; overflow:hidden!important;
+}
+html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>:is(.character_select,.group_select) .tags_inline>.tag {
+  box-sizing:border-box; min-width:0; max-width:100%!important; overflow:hidden;
+}
+html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>:is(.character_select,.group_select) .tags_inline>.tag>.tag_name {
+  min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>.group_select {
+  display:flex!important; flex-direction:column!important; align-items:center!important; gap:6px!important;
+  min-width:0!important; padding:8px!important;
+}
+html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>.group_select>.avatar {flex:none!important; margin:0!important}
+html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>.group_select>.group_select_container {flex:none!important; text-align:center}
+html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>.group_select .cwr-group-summary {
+  width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>.group_select::after {display:none!important}
 
 /* Body-mounted native dialogs inherit the theme palette from the document. */
 html[data-cw-settings-unified] dialog.popup:has(.cw2-world-popup) {
