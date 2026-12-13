@@ -1210,6 +1210,15 @@ html[data-cw-settings-unified] :is(body.charListGrid .cw2-char-list #rm_print_ch
   display:block!important; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 
+/* Grid cards: keep legacy list widths and creator notes from displacing the name. */
+html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>.character_select :is(.character_select_container,.character_name_block,.ch_name) {
+  min-width:0!important; width:100%!important; max-width:100%!important; box-sizing:border-box;
+}
+html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>.character_select .ch_name {
+  text-align:center!important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+html[data-cw-settings-unified] body.charListGrid .cw2-char-list #rm_print_characters_block>.character_select .ch_description {display:none!important}
+
 /* Body-mounted native dialogs inherit the theme palette from the document. */
 html[data-cw-settings-unified] dialog.popup:has(.cw2-world-popup) {
   --cwus-ink:var(--cw-text-body,#181817); --cwus-muted:var(--cw-text-muted,#72706a);
